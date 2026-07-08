@@ -8,14 +8,14 @@ import logging
 from logging import Logger, LogRecord
 import sys
 import threading
-from io import StringIO
+from io import StringIO, TextIOBase
 from contextlib import contextmanager
 
 DEFAULT_LOG_FORMAT: str = '%(message)s'
 
 
-class LoggerStream(object):
-    """Each line of standard out/error becomes a logged line
+class LoggerStream(TextIOBase):
+    """Each line of standard out/error becomes a logged line.
 
     """
     def __init__(self, logger, log_level=logging.INFO):
@@ -23,12 +23,12 @@ class LoggerStream(object):
         self.log_level = log_level
         self.linebuf = ''
 
-    def write(self, c):
-        if c == '\n':
+    def write(self, message: str):
+        if message == '\n':
             self.logger.log(self.log_level, self.linebuf.rstrip())
             self.linebuf = ''
         else:
-            self.linebuf += c
+            self.linebuf += message
 
     def flush(self):
         if len(self.linebuf) > 0:
@@ -47,16 +47,20 @@ class StreamLogDumper(threading.Thread):
     """Redirect stream output to a logger in a running thread.
 
     """
-    def __init__(self, stream, logger, level):
+    def __init__(self, stream: TextIOBase, logger: Logger, level: int,
+                 out_stream: TextIOBase = None):
         super().__init__()
         self.stream = stream
         self.logger = logger
         self.level = level
+        self.out_stream = out_stream
 
     def run(self):
         with self.stream as s:
             for line in iter(s.readline, b''):
                 line = line.decode('utf-8')
+                if self.out_stream is not None:
+                    self.out_stream.write(line)
                 line = line.rstrip()
                 self.logger.log(self.level, line)
 
@@ -67,7 +71,7 @@ class StreamLogDumper(threading.Thread):
 
 
 class LogConfigurer(object):
-    """Configure logging to go to a file.
+    """Configure logging to go to a handler, stream, buffer or file.
 
     """
     def __init__(self, logger: Logger = logging.getLogger(None),
@@ -79,14 +83,17 @@ class LogConfigurer(object):
             self.logger.setLevel(level)
             self.level = level
 
-    def config_handler(self, handler):
+    def config_handler(self, handler: logging.Handler) -> logging.Handler:
+        """Direct to a logging handler."""
         if self.log_format is not None:
             formatter = logging.Formatter(self.log_format)
             handler.setFormatter(formatter)
         self.logger.addHandler(handler)
         return handler
 
-    def config_stream(self, stdout_stream, stderr_stream=None):
+    def config_stream(self, stdout_stream: TextIOBase,
+                      stderr_stream: TextIOBase = None):
+        """Direct to a logging to streams."""
         out = logging.StreamHandler(stdout_stream)
         if stderr_stream is not None:
             err = logging.StreamHandler(stderr_stream)
@@ -96,20 +103,24 @@ class LogConfigurer(object):
             self.config_handler(err)
         self.config_handler(out)
 
-    def config_buffer(self):
+    def config_buffer(self) -> StringIO:
+        """Direct to a string buffer."""
         log_stream = StringIO()
         self.config_stream(log_stream)
         return log_stream
 
-    def config_file(self, file_name):
+    def config_file(self, file_name) -> logging.Handler:
+        """Direct to a file."""
         return self.config_handler(logging.FileHandler(file_name))
 
     def config_basic(self):
+        """Configure logging using :meth:`logging..basicConfig`."""
         logging.basicConfig(format=self.log_format, level=self.level)
 
     def capture(self,
                 stdout_logger=logging.getLogger('STDOUT'),
                 stderr_logger=logging.getLogger('STDERR')):
+        """Capture logging to standard out and error."""
         if stdout_logger is not None:
             sys.stdout = LoggerStream(stdout_logger, logging.INFO)
         if stderr_logger is not None:
@@ -226,14 +237,14 @@ class LogCaptureHandler(logging.Handler):
 
 
 @contextmanager
-def logcap(root_level: int = logging.INFO, level: int = logging.NOTSET,
-           output_format: str = DEFAULT_LOG_FORMAT) -> \
+def logcapture(root_level: int = logging.INFO, level: int = logging.NOTSET,
+               output_format: str = DEFAULT_LOG_FORMAT) -> \
         Iterable[LogCaptureHandler]:
     """Temporarily capture log output and restore logging state afterward.
 
     Example::
 
-        with logcap() as lc:
+        with logcapture() as lc:
             logger.info('test info')
             messages: tuple[str, ...] = lc.messages
 

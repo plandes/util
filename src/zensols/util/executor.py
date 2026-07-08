@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 import os
 import logging
 from logging import Logger
+from io import TextIOBase
 from pathlib import Path
 import subprocess
 from subprocess import Popen
@@ -43,9 +44,14 @@ class Executor(object):
 
     """
     working_dir: Path = field(default=None)
-    """Used as the `cwd` when creating :class:`.Popen`.
+    """Used as the `cwd` when creating :class:`.Popen`."""
 
-    """
+    out: TextIOBase = field(default=None)
+    """The data sink used to pipe standard out if provided."""
+
+    err: TextIOBase = field(default=None)
+    """The data sink used to pipe standard error if provided."""
+
     def __call__(self, cmd: str | Iterable[str] | Path) -> Popen | int | None:
         """Run a command.
 
@@ -77,7 +83,9 @@ class Executor(object):
             if self.working_dir is not None:
                 params['cwd'] = str(self.working_dir)
             proc = Popen(cmd, **params)
-            StreamLogDumper.dump(proc.stdout, proc.stderr, self.logger)
+            #StreamLogDumper.dump(proc.stdout, proc.stderr, self.logger)
+            StreamLogDumper(proc.stdout, self.logger, logging.INFO, self.out).start()
+            StreamLogDumper(proc.stderr, self.logger, logging.ERROR, self.err).start()
             if self.async_proc:
                 return proc
             else:

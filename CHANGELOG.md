@@ -8,8 +8,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+## [1.16.13] - 2026-07-08
 ### Added
-- Log capture `LogCaptureHandler` and its context monitor `logcap`.
+- Log capture `LogCaptureHandler` and its context monitor `logcapture`.
+- Capture standard out and error from `Executor`.
 
 
 ## [1.16.12] - 2026-07-01
@@ -821,7 +823,8 @@ Major release.
 
 
 <!-- links -->
-[Unreleased]: https://github.com/plandes/util/compare/v1.16.12...HEAD
+[Unreleased]: https://github.com/plandes/util/compare/v1.16.13...HEAD
+[1.16.13]: https://github.com/plandes/util/compare/v1.16.12...v1.16.13
 [1.16.12]: https://github.com/plandes/util/compare/v1.16.11...v1.16.12
 [1.16.11]: https://github.com/plandes/util/compare/v1.16.10...v1.16.11
 [1.16.10]: https://github.com/plandes/util/compare/v1.16.9...v1.16.10

@@ -1,7 +1,7 @@
 import unittest
 import logging
 from io import StringIO
-from zensols.util import LogConfigurer, loglevel, logcap
+from zensols.util import LogConfigurer, loglevel, logcapture
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ class TestLog(unittest.TestCase):
 class TestLogCapture(unittest.TestCase):
     def test_capture(self):
         logger = logging.getLogger()
-        with logcap(output_format='TEST: %(message)s') as lc:
+        with logcapture(output_format='TEST: %(message)s') as lc:
             logger.info('test info')
             logger.debug('test debug')
             messages: tuple[str, ...] = lc.messages
