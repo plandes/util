@@ -418,6 +418,10 @@ class ApplicationFactory(PersistableContainer):
     resource ``resources/app.conf`` from this package, then adds
     :obj:`app_config_resource` from the application package of the client.
 
+    .. document private functions
+    .. automethod:: _handle_error
+    .. automethod:: _get_default_args
+
     """
     package_resource: Union[str, PackageResource] = field()
     """The application package resource (i.e. ``zensols.someappname``).  This
@@ -448,14 +452,11 @@ class ApplicationFactory(PersistableContainer):
 
     :see: :meth:`_create_config_factory`
 
-    .. document private functions
-    .. automethod:: _handle_error
-
     """
     error_handler: Callable = field(default=None)
     """A callable that takes an :class:`Exception` and this instance as a
     paramters to handle the error.  This can be set to
-    :class:`..ApplicationFailure` for programatic entry to this class (see
+    :class:`~.meta.ApplicationFailure` for programatic entry to this class (see
     :class:`.CliHarness`).
 
     """
@@ -741,7 +742,7 @@ class ApplicationFactory(PersistableContainer):
         """Creates and invokes the entire application returning the result of
         the second pass action.
 
-        ;param args: the arguments to the application; if this is a string, it
+        :param args: the arguments to the application; if this is a string, it
                      will be converted to a list by splitting on whitespace;
                      this defaults to the output of :meth:`_get_default_args`
 
@@ -766,12 +767,12 @@ class ApplicationFactory(PersistableContainer):
         :class:`SystemExit`.  If an error is raised while invoking, it is
         logged and returned.
 
-        ;param args: the arguments to the application; if this is a string, it
+        :param args: the arguments to the application; if this is a string, it
                      will be converted to a list by splitting on whitespace;
                      this defaults to the output of :meth:`_get_default_args`
 
         :return: the result of the second pass action or an
-                 :class:`.ApplicationFailure` if :class:`Exception` or
+                 :class:`~.meta.ApplicationFailure` if :class:`Exception` or
                  :class:`SystemExit` is raised
 
         """
