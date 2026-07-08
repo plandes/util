@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+### Added
+- Log capture `LogCaptureHandler` and its context monitor `logcap`.
+
+
 ## [1.16.12] - 2026-07-01
 ### Changed
 - Bug fix for `DataclassMetadata` metadata stringify.

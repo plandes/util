@@ -1,13 +1,17 @@
 """Utility classes and context managers around logging.
 
 """
-__author__ = 'Paul Landes'
-
+from __future__ import annotations
+from typing import Type
+from collections.abc import Iterable
 import logging
-from logging import Logger
+from logging import Logger, LogRecord
 import sys
 import threading
 from io import StringIO
+from contextlib import contextmanager
+
+DEFAULT_LOG_FORMAT: str = '%(message)s'
 
 
 class LoggerStream(object):
@@ -63,12 +67,12 @@ class StreamLogDumper(threading.Thread):
 
 
 class LogConfigurer(object):
-    """Configure logging to go to a file or Graylog.
+    """Configure logging to go to a file.
 
     """
-    def __init__(self, logger=logging.getLogger(None),
-                 log_format='%(asctime)s %(levelname)s %(message)s',
-                 level=None):
+    def __init__(self, logger: Logger = logging.getLogger(None),
+                 log_format: str = DEFAULT_LOG_FORMAT,
+                 level: int = None):
         self.log_format = log_format
         self.logger = logger
         if level is not None:
@@ -110,6 +114,146 @@ class LogConfigurer(object):
             sys.stdout = LoggerStream(stdout_logger, logging.INFO)
         if stderr_logger is not None:
             sys.stderr = LoggerStream(stderr_logger, logging.INFO)
+
+
+class LogCaptureHandler(logging.Handler):
+    """Capture log messages and provide them as string messages.  The class
+    changes the logging system to intercept log messages and allows a client to
+    iterate through them.
+
+    """
+    def __init__(self, level: int = logging.NOTSET,
+                 output_format: str = '%(message)'):
+        """Initialize the handler used to capture formatted log messages.
+
+        :param level: the logging level assigned to this handler
+
+        :param output_format: the logging formatter pattern used to render each
+                              captured record as a string
+        """
+        super().__init__(level)
+        self._messages: list[str] = []
+        self._output_format: str = output_format
+        self._logger: logging.Logger | None = None
+        self._old_handlers: list[logging.Handler] | None = None
+        self._old_level: int | None = None
+        self._old_propagate: bool | None = None
+        self._restored: bool = False
+
+    def emit(self, record: LogRecord):
+        self._messages.append(self.format(record))
+
+    @property
+    def messages(self) -> tuple[str, ...]:
+        """The messages collected from the logging system so far."""
+        return tuple(self._messages)
+
+    def __len__(self) -> int:
+        return len(self._messages)
+
+    def __iter__(self) -> Iterable[str]:
+        return iter(self._messages)
+
+    def restore(self):
+        """Restore the logging system to the state before capture()."""
+        if self._restored:
+            return
+
+        logger = self._logger
+        if logger is None:
+            return
+
+        # Remove this capture handler if still installed.
+        if self in logger.handlers:
+            logger.removeHandler(self)
+
+        # Remove/close any handlers installed during capture.
+        for handler in logger.handlers[:]:
+            logger.removeHandler(handler)
+            handler.close()
+
+        # Put the original handlers back without closing them.
+        if self._old_handlers is not None:
+            for handler in self._old_handlers:
+                logger.addHandler(handler)
+
+        if self._old_level is not None:
+            logger.setLevel(self._old_level)
+
+        if self._old_propagate is not None:
+            logger.propagate = self._old_propagate
+
+        self._restored = True
+
+    @classmethod
+    def capture(cls: Type, root_level: int = logging.WARNING,
+                level: int = logging.NOTSET,
+                output_format: str = DEFAULT_LOG_FORMAT) -> LogCaptureHandler:
+        """Create a new instance with captured logs.  When finished, call
+        :meth:`restore`.
+
+        :param root_level: logging level of the root logger during the capture
+
+        :param level: the logging level assigned to this handler
+
+        :param output_format: the logging formatter pattern used to render each
+                              captured record as a string
+        """
+        logger: Logger = logging.getLogger()
+        old_handlers: list[Logger] = logger.handlers[:]
+        old_level: int = logger.level
+        old_propagate: bool = logger.propagate
+
+        # Remove existing handlers, including stdout/stderr handlers.
+        # Do not close them here because restore() will reinstall them.
+        for handler in logger.handlers[:]:
+            logger.removeHandler(handler)
+
+        logger.setLevel(root_level)
+        logger.propagate = False
+
+        list_handler: LogCaptureHandler = cls()
+        list_handler._logger = logger
+        list_handler._old_handlers = old_handlers
+        list_handler._old_level = old_level
+        list_handler._old_propagate = old_propagate
+
+        list_handler.setLevel(level)
+        list_handler.setFormatter(logging.Formatter(output_format))
+
+        logger.addHandler(list_handler)
+        return list_handler
+
+
+@contextmanager
+def logcap(root_level: int = logging.INFO, level: int = logging.NOTSET,
+           output_format: str = DEFAULT_LOG_FORMAT) -> \
+        Iterable[LogCaptureHandler]:
+    """Temporarily capture log output and restore logging state afterward.
+
+    Example::
+
+        with logcap() as lc:
+            logger.info('test info')
+            messages: tuple[str, ...] = lc.messages
+
+    :param root_level: the logging level assigned to the root logger while
+                       capture is active
+
+    :param level: the logging level assigned to the capture handler
+
+    :param output_format: the logging formatter pattern used to render each
+                          captured record as a string
+
+    """
+    lc = LogCaptureHandler.capture(
+        root_level=root_level,
+        level=level,
+        output_format=output_format)
+    try:
+        yield lc
+    finally:
+        lc.restore()
 
 
 class loglevel(object):
