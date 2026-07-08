@@ -3,7 +3,6 @@
 """
 __author__ = 'Paul Landes'
 
-from typing import List, Union
 import logging
 from logging import Logger
 import sys
@@ -126,8 +125,8 @@ class loglevel(object):
             logger.debug('test')
 
     """
-    def __init__(self, name: Union[List[str], str, None] = '',
-                 level: int = logging.DEBUG, init: Union[bool, int] = None,
+    def __init__(self, name: list[str] | str | None = '',
+                 level: int = logging.DEBUG, init: bool | int = None,
                  enable: bool = True):
         """Configure the temporary logging setup.
 
