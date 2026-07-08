@@ -1,9 +1,7 @@
 """Simplifies external process handling.
 
 """
-__author__ = 'Paul Landes'
-
-from typing import Tuple, Iterable, Union, Optional
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 import os
 import logging
@@ -48,8 +46,7 @@ class Executor(object):
     """Used as the `cwd` when creating :class:`.Popen`.
 
     """
-    def __call__(self, cmd: Union[str, Iterable[str], Path]) -> \
-            Optional[Union[Popen, int]]:
+    def __call__(self, cmd: str | Iterable[str] | Path) -> Popen | int | None:
         """Run a command.
 
         :see: :meth:`.run`
@@ -57,8 +54,7 @@ class Executor(object):
         """
         return self.run(cmd)
 
-    def run(self, cmd: Union[str, Iterable[str], Path]) -> \
-            Optional[Union[Popen, int]]:
+    def run(self, cmd: str | Iterable[str] | Path) -> Popen | int | None:
         """Run a commmand.
 
         :param cmd: either one string, a sequence of arguments or a path (see
@@ -122,7 +118,7 @@ class ExecutableFinder(object):
             self.path_var = os.environ.get('PATH', '')
 
     @property
-    def search_path(self) -> Tuple[Path, ...]:
+    def search_path(self) -> tuple[Path, ...]:
         """The search path dervied from :obj:`path_var`."""
         return tuple(map(Path, self.path_var.split(os.pathsep)))
 
@@ -149,7 +145,7 @@ class ExecutableFinder(object):
         :raises OSError: if executable ``name`` is not found
 
         """
-        execs: Tuple[Path, ...] = tuple(self.find_all(name))
+        execs: tuple[Path, ...] = tuple(self.find_all(name))
         if len(execs) < 1:
             if self.raise_on_missing:
                 raise OSError(f'Executable name found: {name}')
