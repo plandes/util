@@ -55,7 +55,7 @@ class TestLog(unittest.TestCase):
 class TestLogCapture(unittest.TestCase):
     def test_capture(self):
         logger = logging.getLogger()
-        with logcapture(output_format='TEST: %(message)s') as lc:
+        with logcapture(logging.INFO, output_format='TEST: %(message)s') as lc:
             logger.info('test info')
             logger.debug('test debug')
             messages: tuple[str, ...] = lc.messages

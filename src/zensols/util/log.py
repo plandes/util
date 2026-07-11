@@ -48,12 +48,19 @@ class StreamLogDumper(threading.Thread):
 
     """
     def __init__(self, stream: TextIOBase, logger: Logger, level: int,
-                 out_stream: TextIOBase = None):
+                 out_stream: TextIOBase = None, redact: str = None):
         super().__init__()
         self.stream = stream
         self.logger = logger
         self.level = level
         self.out_stream = out_stream
+        self.redact = redact
+
+    def _redact(self, line: str) -> str:
+        redact = self.redact
+        if redact is not None:
+            line = line.replace(redact, '<redacted>')
+        return line
 
     def run(self):
         with self.stream as s:
@@ -61,13 +68,13 @@ class StreamLogDumper(threading.Thread):
                 line = line.decode('utf-8')
                 if self.out_stream is not None:
                     self.out_stream.write(line)
-                line = line.rstrip()
+                line = self._redact(line.rstrip())
                 self.logger.log(self.level, line)
 
     @staticmethod
-    def dump(stdout, stderr, logger: Logger):
-        StreamLogDumper(stdout, logger, logging.INFO).start()
-        StreamLogDumper(stderr, logger, logging.ERROR).start()
+    def dump(stdout, stderr, logger: Logger, redact: str = None):
+        StreamLogDumper(stdout, logger, logging.INFO, redact=redact).start()
+        StreamLogDumper(stderr, logger, logging.ERROR, redact=redact).start()
 
 
 class LogConfigurer(object):
@@ -143,7 +150,7 @@ class LogCaptureHandler(logging.Handler):
                               captured record as a string
         """
         super().__init__(level)
-        self._messages: list[str] = []
+        self._records: list[LogRecord] = []
         self._output_format: str = output_format
         self._logger: logging.Logger | None = None
         self._old_handlers: list[logging.Handler] | None = None
@@ -152,12 +159,17 @@ class LogCaptureHandler(logging.Handler):
         self._restored: bool = False
 
     def emit(self, record: LogRecord):
-        self._messages.append(self.format(record))
+        self._records.append(record)
+
+    @property
+    def records(self) -> tuple[LogRecord]:
+        """The log records collected from the logging system so far."""
+        return tuple(self._records)
 
     @property
     def messages(self) -> tuple[str, ...]:
         """The messages collected from the logging system so far."""
-        return tuple(self._messages)
+        return tuple(map(self.format, self._records))
 
     def __len__(self) -> int:
         return len(self._messages)
@@ -237,7 +249,7 @@ class LogCaptureHandler(logging.Handler):
 
 
 @contextmanager
-def logcapture(root_level: int = logging.INFO, level: int = logging.NOTSET,
+def logcapture(root_level: int = logging.WARNING, level: int = logging.NOTSET,
                output_format: str = DEFAULT_LOG_FORMAT) -> \
         Iterable[LogCaptureHandler]:
     """Temporarily capture log output and restore logging state afterward.

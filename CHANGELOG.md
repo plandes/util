@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+### Changed
+- `Executor` class takes standard input and redacts passwords.
+- Log capture defaults at level `WARNING`.
+
+
 ## [1.16.13] - 2026-07-08
 ### Added
 - Log capture `LogCaptureHandler` and its context monitor `logcapture`.
