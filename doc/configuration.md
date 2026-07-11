@@ -632,6 +632,8 @@ fruit = alias: fruit_default:name
 
 ### Dataclasses
 
+**Deprecated**: See the [NestedImportConfigFactory] class.
+
 Instances of [dataclasses](https://docs.python.org/3/library/dataclasses.html)
 are supported using a `dataclass(<class name>): <section>` form.  Either use a
 `dict:` prefix in INI files, or define it in YAML with the corresponding
@@ -877,6 +879,7 @@ this documentation.
 [ConfigFactory]: ../api/zensols.config.html#zensols.config.facbase.ConfigFactory
 [ImportConfigFactory]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory
 [ImportConfigFactory initializer]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.__init__
+[NestedImportConfigFactory]: ../api/zensols.config.html#zensols.config.nestedfac.NestedImportConfigFactory
 [instance]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.instance
 [new_instance]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.new_instance
 [new_deep_instance]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.new_deep_instance

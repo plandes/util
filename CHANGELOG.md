@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+## [1.16.14] - 2026-07-11
+### Added
+- `NestedImportConfigFactory` extends `ImportConfigFactory` (experimental) to
+  create nested classes without the `dataclass` config keyword.
+
 ### Changed
 - `Executor` class takes standard input and redacts passwords.
 - Log capture defaults at level `WARNING`.
@@ -828,7 +833,8 @@ Major release.
 
 
 <!-- links -->
-[Unreleased]: https://github.com/plandes/util/compare/v1.16.13...HEAD
+[Unreleased]: https://github.com/plandes/util/compare/v1.16.14...HEAD
+[1.16.14]: https://github.com/plandes/util/compare/v1.16.13...v1.16.14
 [1.16.13]: https://github.com/plandes/util/compare/v1.16.12...v1.16.13
 [1.16.12]: https://github.com/plandes/util/compare/v1.16.11...v1.16.12
 [1.16.11]: https://github.com/plandes/util/compare/v1.16.10...v1.16.11

@@ -1,0 +1,37 @@
+## Create
+#
+judy:
+  class_name: test_nestedfac.Person
+  age: 23
+  children: []
+
+brad:
+  class_name: test_nestedfac.Person
+  age: 44
+  children:
+    - class_name: test_nestedfac.Person
+      name: frank
+      age: 22
+      children: []
+    - class_name: test_nestedfac.Person
+      age: 23
+      children: []
+
+
+## Super class behavior
+#
+todco:
+  class_name: test_nestedfac.Job
+  address: 123 clown st
+
+bob:
+  class_name: test_nestedfac.Person
+  age: 45
+  record: 'path: afile.txt'
+  job: 'instance: todco'
+  children:
+    - class_name: test_nestedfac.Person
+      name: barney
+      age: 25
+      job: 'instance: todco'
+      children: []

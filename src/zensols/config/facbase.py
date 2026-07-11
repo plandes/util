@@ -191,6 +191,18 @@ class ConfigFactory(object):
             logger.debug(f'registering: {instance_class} for {cls} -> {name}')
         cls.INSTANCE_CLASSES[name] = instance_class
 
+    def _map_class_name(self, class_name: str) -> str:
+        """Munge the class name for factories that want to use something other
+        than the fully qualified class name.
+
+        """
+        return class_name
+
+    def _map_params(self, class_name: str, data: dict[str, Any]) -> \
+            dict[str, Any]:
+        """Return munged parameters to a class that is about to be created."""
+        return data
+
     def _find_class(self, class_name: str) -> Type:
         """Resolve the class from the name."""
         return self.class_resolver.find_class(class_name)
@@ -210,11 +222,16 @@ class ConfigFactory(object):
             logger.debug(f'section: {sec}')
         params: Dict[str, Any] = {}
         try:
-            params.update(self.config.populate({}, section=sec))
+            obj_data = self.config.populate({}, section=sec)
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f'object data: {obj_data}')
+            params.update(obj_data)
         except Exception as e:
             raise FactoryError(
                 f'Can not populate from section {sec}', self) from e
         class_name = params.get(self.CLASS_NAME)
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f'class name ({self.CLASS_NAME}): {class_name}')
         if class_name is None:
             if len(params) == 0:
                 raise FactoryError(f"No such entry: '{name}'", self)
@@ -276,6 +293,8 @@ class ConfigFactory(object):
         class_name, params = self._class_name_params(name)
         if self.CLASS_NAME in kwargs:
             class_name = kwargs.pop(self.CLASS_NAME)
+        class_name = self._map_class_name(class_name)
+        params = self._map_params(class_name, params)
         cls = self._find_class(class_name)
         params.update(kwargs)
         if self._has_init_parameter(cls, self.CONFIG_ATTRIBUTE) \
