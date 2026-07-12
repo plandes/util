@@ -1,6 +1,7 @@
 """Simplifies external process handling.
 
 """
+from typing import ClassVar
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 import os
@@ -22,6 +23,9 @@ class Executor(object):
     :meth:`run`.
 
     """
+    REDACTED_TEXT: ClassVar[str] = '<redacted>'
+    """Text used to redact sensitive information."""
+
     logger: Logger = field()
     """The client logger used to log output of the process."""
 
@@ -55,11 +59,6 @@ class Executor(object):
     standard_in: str | bytes | TextIOBase = field(default=None)
     """Data written to the process standard input, then closed."""
 
-    password: str = field(default=None)
-    """Password to send to standard input.  This value is never logged when the
-    same value is set in :obj:`redact`.
-
-    """
     redact: str = field(default=None)
     """String to redact from logged command/output text."""
 
@@ -71,40 +70,28 @@ class Executor(object):
         """
         return self.run(cmd)
 
-    def _get_redact_value(self) -> str:
-        if self.redact is not None:
-            return self.redact
-        return self.password
-
     def _redact(self, text: str) -> str:
-        redact = self._get_redact_value()
-        if redact is not None:
-            text = text.replace(redact, '<redacted>')
+        if self.redact is not None:
+            text = text.replace(self.redact, self.REDACTED_TEXT)
         return text
-
-    def _get_standard_in(self) -> str | bytes | TextIOBase | None:
-        if self.password is not None:
-            return self.password
-        return self.standard_in
 
     def _write_standard_in(self, proc: Popen):
         """Write configured standard input to ``proc`` and close stdin.
 
         """
-        data = self._get_standard_in()
-        if data is None:
-            return
-        try:
-            if isinstance(data, TextIOBase):
-                data = data.read()
-            if isinstance(data, str):
-                data = data.encode()
-                proc.stdin.write(data)
-                proc.stdin.flush()
-        except BrokenPipeError:
-            pass
-        finally:
-            proc.stdin.close()
+        data: str | bytes | TextIOBase = self.standard_in
+        if data is not None:
+            try:
+                if isinstance(data, TextIOBase):
+                    data = data.read()
+                if isinstance(data, str):
+                    data = data.encode()
+                    proc.stdin.write(data)
+                    proc.stdin.flush()
+            except BrokenPipeError:
+                pass
+            finally:
+                proc.stdin.close()
 
     def run(self, cmd: str | Iterable[str] | Path) -> Popen | int | None:
         """Run a commmand.
@@ -126,19 +113,19 @@ class Executor(object):
             params = {'shell': isinstance(cmd, (str, Path)),
                       'stdout': subprocess.PIPE,
                       'stderr': subprocess.PIPE}
-            if self._get_standard_in() is not None:
+            if self.standard_in is not None:
                 params['stdin'] = subprocess.PIPE
             if self.working_dir is not None:
                 params['cwd'] = str(self.working_dir)
-                proc = Popen(cmd, **params)
-                redact = self._get_redact_value()
-                StreamLogDumper(
-                    proc.stdout, self.logger, logging.INFO, self.out,
-                    redact=redact).start()
-                StreamLogDumper(
-                    proc.stderr, self.logger, logging.ERROR, self.err,
-                    redact=redact).start()
-                self._write_standard_in(proc)
+            proc = Popen(cmd, **params)
+            redact = self.redact
+            StreamLogDumper(
+                proc.stdout, self.logger, logging.INFO, self.out,
+                redact=redact).start()
+            StreamLogDumper(
+                proc.stderr, self.logger, logging.ERROR, self.err,
+                redact=redact).start()
+            self._write_standard_in(proc)
             if self.async_proc:
                 return proc
             else:

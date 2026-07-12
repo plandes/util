@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+## [1.16.15] - 2026-07-12
+### Changed
+- `Executor` and log capture bug fixes.
+- Simplify `Executor` interface.
+
+
 ## [1.16.14] - 2026-07-11
 ### Added
 - `NestedImportConfigFactory` extends `ImportConfigFactory` (experimental) to
@@ -833,7 +839,8 @@ Major release.
 
 
 <!-- links -->
-[Unreleased]: https://github.com/plandes/util/compare/v1.16.14...HEAD
+[Unreleased]: https://github.com/plandes/util/compare/v1.16.15...HEAD
+[1.16.15]: https://github.com/plandes/util/compare/v1.16.14...v1.16.15
 [1.16.14]: https://github.com/plandes/util/compare/v1.16.13...v1.16.14
 [1.16.13]: https://github.com/plandes/util/compare/v1.16.12...v1.16.13
 [1.16.12]: https://github.com/plandes/util/compare/v1.16.11...v1.16.12

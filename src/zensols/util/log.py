@@ -2,7 +2,7 @@
 
 """
 from __future__ import annotations
-from typing import Type
+from typing import Type, ClassVar
 from collections.abc import Iterable
 import logging
 from logging import Logger, LogRecord
@@ -47,6 +47,9 @@ class StreamLogDumper(threading.Thread):
     """Redirect stream output to a logger in a running thread.
 
     """
+    REDACTED_TEXT: ClassVar[str] = '<redacted>'
+    """Text used to redact sensitive information."""
+
     def __init__(self, stream: TextIOBase, logger: Logger, level: int,
                  out_stream: TextIOBase = None, redact: str = None):
         super().__init__()
@@ -59,7 +62,7 @@ class StreamLogDumper(threading.Thread):
     def _redact(self, line: str) -> str:
         redact = self.redact
         if redact is not None:
-            line = line.replace(redact, '<redacted>')
+            line = line.replace(redact, self.REDACTED_TEXT)
         return line
 
     def run(self):
@@ -169,13 +172,13 @@ class LogCaptureHandler(logging.Handler):
     @property
     def messages(self) -> tuple[str, ...]:
         """The messages collected from the logging system so far."""
-        return tuple(map(self.format, self._records))
+        return tuple(self.__iter__())
 
     def __len__(self) -> int:
-        return len(self._messages)
+        return len(self._records)
 
     def __iter__(self) -> Iterable[str]:
-        return iter(self._messages)
+        return map(self.format, self._records)
 
     def restore(self):
         """Restore the logging system to the state before capture()."""
