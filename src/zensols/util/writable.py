@@ -279,7 +279,7 @@ class Writable(object):
             self.write(depth, sio)
             lines = (sio.getvalue(),)
             if split_lines:
-                lines = lines[0].strip().split('\n')
+                lines = lines[0].rstrip().split('\n')
             for line in lines:
                 logger.log(level, line)
 
