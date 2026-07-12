@@ -56,8 +56,10 @@ class Executor(object):
     """Data written to the process standard input, then closed."""
 
     password: str = field(default=None)
-    """Password to send to standard input.  This value is never logged."""
+    """Password to send to standard input.  This value is never logged when the
+    same value is set in :obj:`redact`.
 
+    """
     redact: str = field(default=None)
     """String to redact from logged command/output text."""
 
@@ -97,8 +99,8 @@ class Executor(object):
                 data = data.read()
             if isinstance(data, str):
                 data = data.encode()
-            proc.stdin.write(data)
-            proc.stdin.flush()
+                proc.stdin.write(data)
+                proc.stdin.flush()
         except BrokenPipeError:
             pass
         finally:
@@ -119,7 +121,7 @@ class Executor(object):
                 cmd_str = ' '.join(cmd)
             else:
                 cmd_str = str(cmd)
-            logger.info(f'system <{self._redact(cmd_str)}>')
+                logger.info(f'system <{self._redact(cmd_str)}>')
         if not self.dry_run:
             params = {'shell': isinstance(cmd, (str, Path)),
                       'stdout': subprocess.PIPE,
@@ -128,15 +130,15 @@ class Executor(object):
                 params['stdin'] = subprocess.PIPE
             if self.working_dir is not None:
                 params['cwd'] = str(self.working_dir)
-            proc = Popen(cmd, **params)
-            redact = self._get_redact_value()
-            StreamLogDumper(
-                proc.stdout, self.logger, logging.INFO, self.out,
-                redact=redact).start()
-            StreamLogDumper(
-                proc.stderr, self.logger, logging.ERROR, self.err,
-                redact=redact).start()
-            self._write_standard_in(proc)
+                proc = Popen(cmd, **params)
+                redact = self._get_redact_value()
+                StreamLogDumper(
+                    proc.stdout, self.logger, logging.INFO, self.out,
+                    redact=redact).start()
+                StreamLogDumper(
+                    proc.stderr, self.logger, logging.ERROR, self.err,
+                    redact=redact).start()
+                self._write_standard_in(proc)
             if self.async_proc:
                 return proc
             else:
