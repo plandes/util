@@ -65,6 +65,18 @@ class ImportYamlConfig(YamlConfig):
         substitution (the later used when imported from an
         :class:`.ImportIniConfig`.
 
+        The class merges YAML configuration from other sources, which is set by
+        the ``merge_strategy_name`` parameter:
+
+            * ``replace``: replace entire sections in this instance by any that
+              apper in the child
+
+            * ``child``: merge each section (and recursive nested dictionaries)
+              letting the child values clobber the parent
+
+            * ``parent``: same as ``chid`` but with the converse clobbering
+
+
         :param config_file: the configuration file path to read from; if the
                             type is an instance of :class:`io.TextIOBase`, then
                             read it as a file object
