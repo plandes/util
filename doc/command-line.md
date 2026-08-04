@@ -97,6 +97,76 @@ script.  This is more useful for larger applications with multiple module
 name spaces.
 
 
+## Quick Start
+
+This section gives a more advanced boilerplate for a real application.  We will
+use a payroll tracker application as the example.  First start with the
+`resources/app.conf`:
+
+```ini
+# command-line interface parameters
+[cli]
+apps = list: ${cli_config_default:apps}, app, papp
+# do not remove `app` from config for app retrieval in tests
+cleanups = list: ${cli_config_default:cleanups}, papp, app_decorator
+# optionally invoike action `run` when no arguments are given
+default_action = run
+# optionally configure help usage output margins
+usage_config = object({'param':
+    {'max_first_col': 0.4, 'max_metavar_len': 0.2}}):
+    zensols.cli.UsageConfig
+
+# logging configuration
+[log_cli]
+# log time, level, name and message
+format = %%(asctime)s[%%(levelname)s]:%%(name)s %%(message)s
+level = debug
+
+# optional for multi-process apps, which enables persistent
+# configuration across processes
+[multiprocess_log_config]
+section = log_cli
+
+# import config into this file's session
+[import]
+config_files = list:
+  resource(zensols.util): resources/cli.conf,
+  resource(zensols.util): resources/cli-config.conf
+
+# configuration files are optional
+[config_cli]
+expect = False
+
+[config_import]
+references = list: app, package
+
+[config_imp]
+type = import
+config_files = list: 
+  ^{override}, ^{config_path},
+  resource(zensols.tracker): resources/obj.yml,
+  ^{config_path}, ^{override}
+
+[app]
+class_name = zensols.tracker.Application
+
+[app_decorator]
+option_excludes = set: config_factory
+
+[papp]
+class_name = zensols.tracker.PrototypeApplication
+app = instance: app
+```
+
+Subsequent steps:
+
+1. This includes `resources/obj.yml` in its configuration to create your
+   [application objects](configuration.html#yaml-format) in YAML.
+1. Create the [tracker application CLI and Application files](#boilerplate) in
+   `src/zensols/tacker/{app.py,cli.py}`.
+
+
+
 ## Tutorial
 
 This tutorial covers the command line API in a breadth first manner.  Please
@@ -323,7 +393,6 @@ same section it *decorates* appended with `_decorates` in `app.conf`,
 such as:
 ```ini
 [app_decorator]
-class_name = zensols.cli.ActionCli
 option_excludes = set: db
 ```
 which tells the framework to ignore the `db` field.  The [ActionCli] is the
