@@ -194,8 +194,7 @@ class ImportIniConfig(IniConfig):
     of this class, and provides sections ``default``, ``package`` and ``env``
     for any property string interpolation while loading ``obj.conf``.
 
-    See the `API documentation
-    <https://plandes.github.io/util/doc/config.html#import-ini-configuration>`_
+    See :ref:`Import INI Configuration <import-ini-configuration>`
     for more information.
 
     """

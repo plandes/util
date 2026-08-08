@@ -7,7 +7,7 @@ a class and follows from the structure and meta data of the class itself.
 
 ## Harness and Simple Example
 
-To start, and a good place to jump right in, the [template](../#template)
+To start, and a good place to jump right in, the [template]
 section's example is expanded (see [fsinfo.py] for the complete example).  It
 provides an example of how to use the command line harness, which is a class
 that provides a command line interface, [Jupyter notebooks] and the Python REPL
@@ -83,7 +83,7 @@ string or `pathlib.Path`, it would get the [application context] from the file
 system.
 
 Next, the `app_config_context` parameter uses a *first pass* application (see
-the [Two Pass Command Line Parser](#two-pass-command-line-parser) section) to
+the [Two Pass Command Line Parser] section) to
 create a section given to the application context that has the program info
 used by the logging setup.
 
@@ -161,8 +161,8 @@ app = instance: app
 Subsequent steps:
 
 1. This includes `resources/obj.yml` in its configuration to create your
-   [application objects](configuration.html#yaml-format) in YAML.
-1. Create the [tracker application CLI and Application files](#boilerplate) in
+   [application objects] in YAML.
+1. Create the [tracker application CLI and Application files] in
    `src/zensols/tacker/{app.py,cli.py}`.
 
 
@@ -177,13 +177,13 @@ being the CLI [example] directory.
 The remainder of the tutorial shows by example of how to use the framework.
 The working example code at the end of each sub section can be found in the
 [example] directory.  A more complete full example is given as a template as
-described in the main documentation [template section](../#template).
+described in the main documentation [template section].
 
 
 ### Boilerplate
 
 Every introspective CLI application needs an *application context* (see the
-[configuration documentation](config.html#application-context)), which is just
+[configuration documentation]), which is just
 a specialized grouping of data specific to an application that has two forms:
 file(s) on the file system and their in-memory isomorphic form.  The files that
 make up the application context are those already detailed in the
@@ -234,13 +234,13 @@ if __name__ == '__main__':
     main()
 ```
 
-The [ApplicationFactory] is the framework entry point that requires only one
+The {py:class}`ApplicationFactory <zensols.cli.app.ApplicationFactory>` is the framework entry point that requires only one
 parameter, which is the package distribution name and usually the name space of
 the application.  Large organizations or projects prefix the string with their
 name and the name is used in `setup.py` to resources that make up the package
 distribution.
 
-The second parameter is the [resource](config.html#resources) *application
+The second parameter is the [resource] *application
 context*, which as mentioned usually goes in the `resources` directory.
 However, to keep things simple, ours points to a file in the root directory for
 this example.  When we run this application from the command line using a help
@@ -364,14 +364,14 @@ Options:
 
 The `print_employees` method is now identified as the method to run on a new
 instance of the class that will later be instantiated by the
-[ImportConfigFactory] class by the framework.  The name for the framework
+{py:class}`ImportConfigFactory <zensols.config.factory.ImportConfigFactory>` class by the framework.  The name for the framework
 plumbing that ties the command line to this method is called an *action*.  Each
 action has it's own respective arguments used as fields at the class level, and
 optionally, any arguments given to the method (keyword or positional).
 
 **Note**: By default, only the subclass is used to generate the CLI.  If you
 want to include the sub class for additional actions and options, set the class
-attribute `CLASS_INSPECTOR` (see [INSPECT_META]) to `{}`.
+attribute `CLASS_INSPECTOR` (see {py:attr}`INSPECT_META <zensols.introspect.inspect.ClassInspector.INSPECT_META>`) to `{}`.
 
 
 #### Action Decorators
@@ -385,24 +385,24 @@ the configuration.
 
 The former is defined by creating the class space attribute `CLASS_META` that
 contains what to make options, option name changes and mnemonic to method
-mappings (see [LogConfigurator.CONFIG_META] for an example).
+mappings (see {py:attr}`LogConfigurator.CONFIG_META <zensols.cli.lib.LogConfigurator.CLI_META>` for an example).
 
 The latter is done by creating a new instance of a class in a section with the
-same information as the [CONFIG_META] attribute.  The section name uses the
+same information as the {py:attr}`CONFIG_META <zensols.cli.lib.LogConfigurator.CLI_META>` attribute.  The section name uses the
 same section it *decorates* appended with `_decorates` in `app.conf`,
 such as:
 ```ini
 [app_decorator]
 option_excludes = set: db
 ```
-which tells the framework to ignore the `db` field.  The [ActionCli] is the
+which tells the framework to ignore the `db` field.  The {py:class}`ActionCli <zensols.cli.action.ActionCli>` is the
 framework's aforementioned plumbing that connects the class and method pair to
 the command line.  Each `ActionCli` describes the class and at least one of
 it's methods, each of which is an action with it's respective command line
-metadata given as an [ActionMetaData].
+metadata given as an {py:class}`ActionMetaData <zensols.cli.meta.ActionMetaData>`.
 
 The format of decorator sections can be modified with
-`decorator_section_format` given to the [ActionCliManager].
+`decorator_section_format` given to the {py:class}`ActionCliManager <zensols.cli.action.ActionCliManager>`.
 
 
 #### Domain and Choices
@@ -486,7 +486,7 @@ The framework supports this and non-cyclical two way references: from the
 application context to the user configuration and vice versa.
 
 The framework implements this user configuration injection with the
-[ConfigurationImporter] class, which is just a data class with a method to load
+{py:class}`ConfigurationImporter <zensols.cli.lib.ConfigurationImporter>` class, which is just a data class with a method to load
 the configuration and add it to the application context.  It is configured as a
 *first pass* class, which means it is run before the application.
 
@@ -505,17 +505,17 @@ parses the command line parameters given by the user in two passes:
    In this phase, all options from all methods are added so we can "fish out"
    the action mnemonic, which is the string used to indicate which method to
    run as we've seen with the `print_employees` method in the [application
-   class](#application-class-and-actions) example
+   class](project:command-line.md#application-class-and-actions) example
    
 1. After the first pass completes, we know the action to run along with any
    other positional arguments given separated from the command line options.
    Now we know enough to build a new command line specialized for the *action*
    given by the user.
 
-The [ConfigurationImporter] is both indicated it should run, and what file to
+The {py:class}`ConfigurationImporter <zensols.cli.lib.ConfigurationImporter>` is both indicated it should run, and what file to
 load with a `-c/--config` option followed by a file name.  Again, the this
-option can be renamed with an [action decorator](#action-decorators), which
-obviates its [CLASS_META](#ConfigurationImporter.CLASS_META) meta data.  Adding
+option can be renamed with an [action decorator], which
+obviates its {py:attr}`ConfigurationImporter.CLASS_META <zensols.cli.lib.ConfigurationImporter.CLASS_META>` meta data.  Adding
 this capability is as simple as adding it as an application:
 ```ini
 [cli]
@@ -526,7 +526,7 @@ class_name = zensols.cli.ConfigurationImporter
 ```
 
 We've added the section `config_cli` to the list of sections to read, which
-gives a definition for a new class of type [ConfigurationImporter], which in
+gives a definition for a new class of type {py:class}`ConfigurationImporter <zensols.cli.lib.ConfigurationImporter>`, which in
 turn adds the `-c` option:
 ```console
 Usage: main.py [options]:
@@ -655,7 +655,7 @@ class's docstring.
 
 While the help messages look natural for a command line program, the long
 mnemonic names look out of place and would be cumbersome to type.  Again, we'll
-address this with the decorated [ActionCli] class by adding to the *decorated*
+address this with the decorated {py:class}`ActionCli <zensols.cli.action.ActionCli>` class by adding to the *decorated*
 section:
 ```ini
 [app_decorator]
@@ -694,7 +694,7 @@ Conversely, we link from the `default` section's `high_cost` parameter to the
 
 #### Default Action
 
-A `default_action` attribute can be set on the [ActionCliManager] in the `cli`
+A `default_action` attribute can be set on the {py:class}`ActionCliManager <zensols.cli.action.ActionCliManager>` in the `cli`
 section when it is created to use an action by name if the user does not supply
 one.  Usage identifies which action is the default and will condense the output
 when possible.
@@ -731,7 +731,7 @@ logger.info(f'printing employees using format: {format}')
 
 However, when we run the program, the print statement made in to a logging
 statement won't be seen.  We need only to add a first pass action available in
-the framework as the [LogConfigurator] added to the `cli` section of the
+the framework as the {py:class}`LogConfigurator <zensols.cli.lib.LogConfigurator>` added to the `cli` section of the
 `app.conf` file.  Part of it's configuration, set as a data class field, is the
 application logger name `payroll` for the `__name__` used in our code.  We
 could add the name to the configuration, but then log messages would
@@ -739,8 +739,8 @@ mysteriously disappear if the file name was changed.  Instead, we make the
 assumption the entire application is in the name space given by the
 [setuptools] and refer to the name space by the package distribution meta data
 we've already given in the `main.py` class.  This can be done with the
-[PackageInfoImporter] class, which provides the name in a new section it
-creates called `package` and refer to it from the [LogConfigurator] section:
+{py:class}`PackageInfoImporter <zensols.cli.lib.PackageInfoImporter>` class, which provides the name in a new section it
+creates called `package` and refer to it from the {py:class}`LogConfigurator <zensols.cli.lib.LogConfigurator>` section:
 ```ini
 [cli]
 apps = list: config_cli, package_cli, log_cli, app
@@ -964,10 +964,10 @@ org                       process organizations by id or print with -d
 It is important to easily supply environment information to the application,
 for which the framework has two means:
 
-1. Provide environment variables using the [EnvironmentConfig] using the
+1. Provide environment variables using the {py:class}`EnvironmentConfig <zensols.config.envconfig.EnvironmentConfig>` using the
    [import ini configuration] as a section include.
 
-1. Provide it directly to the [ApplicationFactory] in the `main.py` when we
+1. Provide it directly to the {py:class}`ApplicationFactory <zensols.cli.app.ApplicationFactory>` in the `main.py` when we
    create it.
 
 Any sophisticated application will probably involve both, so let's start with
@@ -1030,14 +1030,14 @@ gives something simple, yet provides room for the application to grow:
 	  * **payroll.py**
 
 The final example provides this directory structure and provides a
-comprehensive [example](#complete-examples) of the final product of this
+comprehensive [example](project:command-line.md#complete-examples) of the final product of this
 tutorial.
 
 
 ### Overriding Configuration and Harness
 
 The final version of our application will simplify the CLI by removing the
-`ApplicationFactory` class and using a [CliHarness] in its place.  Now the
+`ApplicationFactory` class and using a {py:class}`CliHarness <zensols.cli.harness.CliHarness>` in its place.  Now the
 entire `main.py` class has:
 ```python
 from zensols.cli import CliHarness
@@ -1071,7 +1071,7 @@ The `config_imp` section is indicated as an importation section in the
 [cli-config.conf] resource library.  The special syntax `^{config_path}`
 indicates to load the file given by the `--config` option and `^{override}`
 loads the configuration given in the `--override` option (see the
-[ConfigurationOverrider] first pass application).
+{py:class}`ConfigurationOverrider <zensols.cli.lib.config.ConfigurationOverrider>` first pass application).
 
 Finally, the `obj.conf` is loaded after the user and overriding configuration
 all in this order.  The developer can change this order to allow overriding or
@@ -1106,7 +1106,7 @@ employees:
 
 See the [example] directory the complete code used to create the examples in
 this documentation.  There is one directory for each sub heading in this
-document, for example the [boilerplate](#boilerplate) section's steps are in
+document, for example the [boilerplate](project:command-line.md#boilerplate) section's steps are in
 the `example/cli/1-boilerplate` directory in the source repository.
 
 
@@ -1114,30 +1114,21 @@ the `example/cli/1-boilerplate` directory in the source repository.
 
 [example]: https://github.com/plandes/util/tree/master/example/cli
 [fsinfo.py]: https://github.com/plandes/util/blob/master/example/app/fsinfo.py
-[application context]: config.html#application-context
-[configuration]: configuration.md
+[application context]: project:configuration.md#application-context
+[configuration]: project:configuration.md
 [setuptools]: https://setuptools.readthedocs.io/en/latest/
 [dataclass]: https://docs.python.org/3/library/dataclasses.html
 [Jupyter notebooks]: https://jupyter.org
 [cli-config.conf]: https://github.com/plandes/util/blob/master/resources/cli-config.conf
-[resource library]: config.html#resource-libraries
-
+[resource library]: project:configuration.md#resource-libraries
 [Enum]: https://docs.python.org/3/library/enum.html
 [OptionParser]: https://docs.python.org/3/library/optparse.html
-
-[import ini configuration]: config.html#import-ini-configuration
-[ConfigurationOverrider]: ../api/zensols.cli.lib.html#zensols.cli.lib.config.ConfigurationOverrider
-[EnvironmentConfig]: ../api/zensols.config.html#zensols.config.envconfig.EnvironmentConfig
-[CliHarness]: ../api/zensols.cli.html#zensols.cli.harness.CliHarness
-[ActionCli]: ../api/zensols.cli.html#zensols.cli.action.ActionCli
-[ActionCliManager]: ../api/zensols.cli.html#zensols.cli.action.ActionCliManager
-[ActionCliManager]: ../api/zensols.cli.html#zensols.cli.action.ActionCliManager
-[ActionMetaData]: ../api/zensols.cli.html#zensols.cli.meta.ActionMetaData
-[ApplicationFactory]: ../api/zensols.cli.html#zensols.cli.app.ApplicationFactory
-[ConfigurationImporter]: ../api/zensols.cli.html#zensols.cli.lib.ConfigurationImporter
-[ImportConfigFactory]: ../api/zensols.config.html#zensols.config.factory.ImportConfigFactory
-[LogConfigurator]: ../api/zensols.cli.html#zensols.cli.lib.LogConfigurator
-[PackageInfoImporter]: ../api/zensols.cli.html#zensols.cli.lib.PackageInfoImporter
-[CONFIG_META]: ../api/zensols.cli.html#zensols.cli.lib.LogConfigurator.CLI_META
-[LogConfigurator.CONFIG_META]: ../api/zensols.cli.html#zensols.cli.lib.LogConfigurator.CLI_META
-[INSPECT_META]: ../api/zensols.introspect.html#zensols.introspect.inspect.ClassInspector.INSPECT_META
+[import ini configuration]: project:configuration.md#import-ini-configuration
+[template]: project:../index.md#template
+[Two Pass Command Line Parser]: project:command-line.md#two-pass-command-line-parser
+[application objects]: project:configuration.md#yaml-format
+[tracker application CLI and Application files]: project:command-line.md#boilerplate
+[template section]: project:../index.md#template
+[configuration documentation]: project:configuration.md#application-context
+[resource]: project:configuration.md#resources
+[action decorator]: project:command-line.md#action-decorators

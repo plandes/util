@@ -74,7 +74,7 @@ class ImportYamlConfig(YamlConfig):
             * ``child``: merge each section (and recursive nested dictionaries)
               letting the child values clobber the parent
 
-            * ``parent``: same as ``chid`` but with the converse clobbering
+            * ``parent``: same as ``child`` but with the converse clobbering
 
 
         :param config_file: the configuration file path to read from; if the

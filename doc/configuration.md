@@ -2,32 +2,40 @@
 
 This package provides advanced parsing of INI, YAML and JSON files that provide
 [Java Spring] like mechanism to create in memory Python object instance graphs.
-This API also works with the [command line library](command-line.md) to easily
+This API also works with the [command line library] to easily
 configure command line applications.
 
-The configuration system uses [ImportIniConfig] and [ImportConfigFactory] to
-load, parse, and construct application objects from structured configuration
-resources. [ImportIniConfig] handles INI-style configuration files and supports
-layered, multi-resource configurations, while [ImportConfigFactory] is
-responsible for instantiating configured objects based on that parsed
+The configuration system uses {py:class}`ImportIniConfig
+<zensols.config.importini.ImportIniConfig>` and {py:class}`ImportConfigFactory
+<zensols.config.importfac.ImportConfigFactory>` to load, parse, and construct
+application objects from structured configuration
+resources. {py:class}`ImportIniConfig
+<zensols.config.importini.ImportIniConfig>` handles INI-style configuration
+files and supports layered, multi-resource configurations, while
+{py:class}`ImportConfigFactory <zensols.config.importfac.ImportConfigFactory>`
+is responsible for instantiating configured objects based on that parsed
 configuration.
 
-Using [ImportIniConfig], you specify one or more configuration resources (for
-example, files on disk, classpath resources, or open streams).
-[ImportYamlConfig] is the analogue for configuration chaining as discussed in
-the [YAML section](#yaml-format).  Once parsed, that configuration is passed to
-[ImportConfigFactory] to construct application components and objects by
-name. This combination provides a clean and extensible mechanism for handling
-structured configurations in your application.
+Using {py:class}`ImportIniConfig <zensols.config.importini.ImportIniConfig>`,
+you specify one or more configuration resources (for example, files on disk,
+classpath resources, or open streams).  {py:class}`ImportYamlConfig
+<zensols.config.importyaml.ImportYamlConfig>` is the analogue for configuration
+chaining as discussed in the [YAML section].  Once parsed, that
+configuration is passed to {py:class}`ImportConfigFactory
+<zensols.config.importfac.ImportConfigFactory>` to construct application
+components and objects by name. This combination provides a clean and
+extensible mechanism for handling structured configurations in your
+application.
 
 
 ## Configuration File Loading Order
 
 When an application uses the Zensols CLI infrastructure with
-[ConfigurationImporter], configuration is resolved from multiple sources in a
-defined precedence order. This order determines how overlapping or duplicate
-configuration properties are merged, with later sources overriding earlier
-ones.
+{py:class}`ConfigurationImporter
+<zensols.cli.lib.config.ConfigurationImporter>`, configuration is resolved from
+multiple sources in a defined precedence order. This order determines how
+overlapping or duplicate configuration properties are merged, with later
+sources overriding earlier ones.
 
 The typical configuration loading order is as follows:
 
@@ -63,8 +71,9 @@ library defaults. By structuring configuration sources in this order, you can
 supply broad defaults in code while empowering users and integrators to adjust
 behavior without modifying source or packaged resources.
 
-See the API documentation for [ConfigurationImporter] for more details on how
-these sources are combined and how priority is determined in your specific CLI
+See the API documentation for {py:class}`ConfigurationImporter
+<zensols.cli.lib.config.ConfigurationImporter>` for more details on how these
+sources are combined and how priority is determined in your specific CLI
 application.
 
 
@@ -76,7 +85,8 @@ configuration parsing library in Python.  This format uses the syntax
 (variable name) settings.  For example `${default:temporary_dir}` refers to the
 root directory's `target` directory.  The `root_dir` entry in the `default`
 section is taken from an environment `dict` given in the initializer of the
-[ExtendedInterpolationEnvConfig] class.  For example:
+{py:class}`ExtendedInterpolationEnvConfig
+<zensols.config.iniconfig.ExtendedInterpolationEnvConfig>` class.  For example:
 ```ini
 [default]
 root_dir = ${env:app_root}
@@ -111,7 +121,7 @@ file.
 
 ## YAML Format
 
-The [YAML](https://yaml.org) format is implemented by the [YamlConfig] class.
+The [YAML] format is implemented by the {py:class}`YamlConfig <zensols.config.yaml.YamlConfig>` class.
 The [grsync] utility provides an example [grsync YAML] configuration file.  The
 first level of all properties are defined as sections.  However, all variables
 are accessible using series of dot (`.`) separated paths.  See the YAML test
@@ -157,7 +167,7 @@ default = someproj
 
 ### YAML Importation
 
-Much like [INI importation](#import-ini-configuration), the [ImportYamlConfig]
+Much like [INI importation], the {py:class}`ImportYamlConfig <zensols.config.importyaml.ImportYamlConfig>`
 class supports importation with an `import` node.  For example:
 ```yaml
 project:
@@ -191,14 +201,14 @@ other configuration such as INI.  The `merge` field takes the following values:
 * `parent`: clobber parent fields with children
 * `child`: add children fields for only those missing in the parent
 
-The value defaults to `parent` to closely mimic [ImportYamlConfig].
+The value defaults to `parent` to closely mimic {py:class}`ImportYamlConfig <zensols.config.importyaml.ImportYamlConfig>`.
 
 
 ### YAML Conditionals
 
 Simple if/then/else logic can be used in YAML configurations using a top level
 `condition` node with children `if`, `then` and `else` nodes using the
-[ConditionalYamlConfig] class.  However, the following caveats apply:
+{py:class}`ConditionalYamlConfig <zensols.config.condyaml.ConditionalYamlConfig>` class.  However, the following caveats apply:
 * Only a single node can follow under the `if`, `then` and `else` nodes.
 * The same node name must used under the `then` and `else` nodes.
 * All `if` `then` and `else` node must always exist.
@@ -233,12 +243,12 @@ For example, the [conditional YAML test case] has:
 ```
 In this example, the `default:testvar` is defined either elsewhere in this
 configuration or defined by a "calling" [INI
-imported](#import-ini-configuration) section.
+imported](project:configuration.md#import-ini-configuration) section.
 
 
 ## JSON Format
 
-This format is implemented by the [JsonConfig] class.  It reads JSON as a two
+This format is implemented by the {py:class}`JsonConfig <zensols.config.json.JsonConfig>` class.  It reads JSON as a two
 level dictionary.  The top level keys are the section and the values are a
 single depth dictionary with string keys and values
 
@@ -258,22 +268,22 @@ integrate with all other *zensols* packages.
 
 Any non-trivial application is recommended to have an *application context*
 type class that allows for specific customization and behavior with retrieving
-(or storing) configuration.  This framework uses instances of [Configurable]
+(or storing) configuration.  This framework uses instances of {py:class}`Configurable <zensols.config.configbase.Configurable>`
 for this application context, which is added to instances created by a
-[ConfigFactory] (including [ImportConfigFactory], which is the API framework
+{py:class}`ConfigFactory <zensols.config.facbase.ConfigFactory>` (including {py:class}`ImportConfigFactory <zensols.config.importfac.ImportConfigFactory>`, which is the API framework
 default).  It populates classes that have the following *initial* parameters in
 the initializer in order:
 
 * `name`: the name of the section from which the instance was created
-* `config`: the [Configurable] *application context* where instance was defined
-* `config_factory`: the [ConfigFactory] that created the instance
+* `config`: the {py:class}`Configurable <zensols.config.configbase.Configurable>` *application context* where instance was defined
+* `config_factory`: the {py:class}`ConfigFactory <zensols.config.facbase.ConfigFactory>` that created the instance
 
 
 ### Parsing
 
-The [Configurable] class defines access methods to the configuration data,
+The {py:class}`Configurable <zensols.config.configbase.Configurable>` class defines access methods to the configuration data,
 including how to get primitives (`get_option_*` methods) or populate a hash or
-class from a section's data ([populate]).  The latter method is sophisticated
+class from a section's data ({py:meth}`populate <zensols.config.configbase.Configurable.populate>`).  The latter method is sophisticated
 in how it reads data, which uses the following rules:
 * Any string of numbers (i.e. `5839202`) as an integer
 * A string of numbers with a single decimal point (i.e. `3.123`) as a float.
@@ -283,46 +293,46 @@ in how it reads data, which uses the following rules:
 * A string starting with `list:` or `tuple:` parsed as a comma delimited string
   with optional space around each element.
 * A string starting with `asdict:` sets the entries in a section as a
-  dictionary (see the [Dictionary Sections](#dictionary-sections) section.
+  dictionary (see the [Dictionary Sections] section.
 * A string starting with `path:` parsed as a [pathlib.Path] instance.
 * A string starting with `resource:` parsed as `path:`, but points to a
   resource path either locally, or from a `setuptools` installed package (see
-  the [Resources](#resources) section).
+  the [Resources] section).
 * A string starting with `json:` parsed as standard JSON.
 * A string staring with `eval:` parsed by the Python code reader (see the
-  [Evaluation Parameters](#evaluation-parameters) section).
+  [Evaluation Parameters] section).
 * A string starting with `instance:` as an object instance (see the
-  [Configuration Factory] and [Instance Parameters](#instance-parameters)
+  [Configuration Factory] and [Instance Parameters]
   sections).
 * A string starting with `alias:` that indirectly points to an instance to
-  instantiate like `instance:` (see [Aliases](#aliases)).
+  instantiate like `instance:` (see [Aliases]).
 * A string starting with `object:` as an object specified by class name (see
-  the [Configuration Factory] and [Instance Parameters](#instance-parameters)
+  the [Configuration Factory] and [Instance Parameters][configuration-instance-parameters]
   sections).
 * A string starting with `class:` as a class/type specified by a class name.
 * A string starting with `dataclass(<class name>)` as a dataclass (see
-  [Dataclasses](#dataclasses)).
+  [Dataclasses]).
 * A string starting with `application` as an application context (see
-  [Applications](#applications)).
+  [Applications]).
 * A string starting with `call` as a Python method invocation (see
-  [Calls](#calls)).
+  [Calls]).
 * A string starting with `tree` as a Python method invocation (see
-  [Tree](#tree)).
+  [Tree]).
 * Anything else as a string.
 
 
 ### Configuration Factory
 
-The configuration is parsed and given to an [ImportConfigFactory] to create
+The configuration is parsed and given to an {py:class}`ImportConfigFactory <zensols.config.importfac.ImportConfigFactory>` to create
 instances of objects.  Each instance is, by default, configured to create a
 single instance of each object instance per section.  Once a class is
-*referred* by name, the instance is looked up by the [ImportConfigFactory] and
-created if it does not exist already per the [parsing](#parsing) rules.
+*referred* by name, the instance is looked up by the {py:class}`ImportConfigFactory <zensols.config.importfac.ImportConfigFactory>` and
+created if it does not exist already per the [parsing] rules.
 
 Each section contains the data for an instance along with a option (variable)
 entry `class_name`, which is the fully qualified class name (`<module>.<class
 name>`).  When this entry is missing, the section is instantiated as a `dict`
-like object as detailed in [dictionary sections](#dictionary-sections).
+like object as detailed in [dictionary sections][configuration-dictionary-sections].
 
 Each option value contained in the respective section is set as an attribute on
 the instantiated object instance.  For example, say you have the classes
@@ -361,7 +371,7 @@ boss = instance: bob
 ```
 
 Next, we can create and access by creating the configuration with the file
-name, and using the configuration from an [ImportConfigFactory]:
+name, and using the configuration from an {py:class}`ImportConfigFactory <zensols.config.importfac.ImportConfigFactory>`:
 ```python
 from zensols.config import ExtendedInterpolationEnvConfig, ImportConfigFactory
 import domain
@@ -390,14 +400,14 @@ Python REPL.
 ### Dictionary Sections
 
 Sections that have no `class_name` that are instantiated using entries with
-`instance:` are created as [Settings] objects.  These instances act in a Python
+`instance:` are created as {py:class}`Settings <zensols.config.serial.Settings>` objects.  These instances act in a Python
 dictionary manner and can be converted to `dict` instances with `asdict`.
 
-While the [Settings] class has the advantage of accessing configuration entries
+While the {py:class}`Settings <zensols.config.serial.Settings>` class has the advantage of accessing configuration entries
 as both by index (`obj['key']`) but also by attribute (`obj.key`), it is
 sometimes desirable to use a `dict` without having to call `asdict`.  To
 accomplish this, simply change the class used as an [evaluation
-parameter](#evaluation-parameters) such as:
+parameter](project:configuration.md#evaluation-parameters) such as:
 
 ```ini
 [bart]
@@ -450,7 +460,7 @@ resources directory with a JSON file of installed package `example.package`.
 ### Resources
 
 Resources are paths that exist either in a local project, or point to a
-directory from a Python [setuptools] module.  This uses the [resource_filename]
+directory from a Python [setuptools] module.  This uses the {py:meth}`resource_filename <zensols.config.configbase.Configurable.resource_filename>`
 method, which in turn, uses the [pkg_resources] API to base the path from an
 installation.
 
@@ -493,16 +503,16 @@ sections = list: imp_conf
 type = importini
 config_files = list: resource(zensols.nlp): resources/obj.conf
 ```
-The `type = importini` tells it to use a [ImportIniConfig] (see the [Configuration
-Implementations](#configuration-implementations) section).  This parameter can
-also be set to `import` to use [ImportIniConfig] for `.conf` and `.ini` files,
-and [ImportYamlConfig] for `.yml` files.
+The `type = importini` tells it to use a {py:class}`ImportIniConfig <zensols.config.importini.ImportIniConfig>` (see the [Configuration
+Implementations](project:configuration.md#configuration-implementations) section).  This parameter can
+also be set to `import` to use {py:class}`ImportIniConfig <zensols.config.importini.ImportIniConfig>` for `.conf` and `.ini` files,
+and {py:class}`ImportYamlConfig <zensols.config.importyaml.ImportYamlConfig>` for `.yml` files.
 
 The `type` directive in import sections is not needed as long as standard
 extensions are used.  However, if they are not, or specialized configurations
 are desired, use the `type_map` directive to map extensions to configuration
 implementations.  For example, the following maps `.yml` files to
-[ConditionalYamlConfig] and `.conf` to [ImportIniConfig] implementations.
+{py:class}`ConditionalYamlConfig <zensols.config.condyaml.ConditionalYamlConfig>` and `.conf` to {py:class}`ImportIniConfig <zensols.config.importini.ImportIniConfig>` implementations.
 ```ini
 type_map = dict: {'yml': 'condyaml', 'conf': 'importini'}
 ```
@@ -527,7 +537,7 @@ boss = instance({'param': {'age': 69}}): homer
 A shorthand using `object:` and specifying the class name inline is useful in
 cases where you don't want to create an additional section and/or don't want to
 share the instance (see [shared instance memory
-space](#shared-instance-memory-space)).  The equivalent configuration for not
+space](project:configuration.md#shared-instance-memory-space)).  The equivalent configuration for not
 sharing the `homer` object is:
 ```ini
 [bobs_senior_center]
@@ -550,7 +560,7 @@ Organization(boss=Person(age=69, aliases=['Homer', 'Homer Simpson']))
 
 Lists, tuples and dictionaries can be used with instance parameters as well.
 Simply use the prefix `list:`, `tuple:` or `json:` (with a dictionary) as
-described in the [parsing](#parsing) section.  Now we'll add another field,
+described in the [parsing][configuration-parsing] section.  Now we'll add another field,
 which are a tuple of employees referring to two other sections in the
 configuration file:
 ```ini
@@ -568,22 +578,21 @@ by `instance:` entries using the lazy load method.  When these are encountered,
 the factory looks to see if the instance has been created, and returns shared
 references to those that already have.
 
-This can be turned off by settings `shared = False` to the [ImportConfigFactory
-initializer], but in most cases this is called by other framework code.  Other
+This can be turned off by settings `shared = False` to the {py:meth}`ImportConfigFactory initializer <zensols.config.importfac.ImportConfigFactory.__init__>`, but in most cases this is called by other framework code.  Other
 ways to create new instances in separate memory spaces are to use the
-[new_instance] method in your calling client instead of [instance], but even
+{py:meth}`new_instance <zensols.config.importfac.ImportConfigFactory.new_instance>` method in your calling client instead of {py:meth}`instance <zensols.config.importfac.ImportConfigFactory.instance>`, but even
 this does not address how to create separate instances in the [application
-context](#application-context).
+context](project:configuration.md#application-context).
 
 For this, a special `share` parameter can be provided in the `instance:` entry
 clause to use the aforementioned methods to create the new instance.  There are
 three methods, which include:
 
-* `default`: [instance] which uses the factory instance's `shared`
+* `default`: {py:meth}`instance <zensols.config.importfac.ImportConfigFactory.instance>` which uses the factory instance's `shared`
   initializer parameter to indicate whether to create shared instances,
-* `evict`: [new_instance] which returns the current instance in the
+* `evict`: {py:meth}`new_instance <zensols.config.importfac.ImportConfigFactory.new_instance>` which returns the current instance in the
   shared space (if there is one), then immediately evicts that instance,
-* `deep`: [new_deep_instance] which creates a new object graph, all of which
+* `deep`: {py:meth}`new_deep_instance <zensols.config.importfac.ImportConfigFactory.new_deep_instance>` which creates a new object graph, all of which
   will have a completely new memory space, regardless of the shared space
   state.
 
@@ -598,10 +607,10 @@ creates a new instance of `homer` that is not shared with `bobs_senior_center`.
 
 ### Aliases
 
-There are occasions where defining which [instance](instance#parameters) to use
-can depend on previously defined configuration, which can be done with the
-typical configuration parser `${}` syntax.  However, this does not work when
-this configuration is not yet defined like in CLI application contexts where
+There are occasions where defining which [instance parameters] to use can
+depend on previously defined configuration, which can be done with the typical
+configuration parser `${}` syntax.  However, this does not work when this
+configuration is not yet defined like in CLI application contexts where
 subordinate values are defined afterward.  To accommodate this, the following
 syntax can be used:
 
@@ -632,9 +641,9 @@ fruit = alias: fruit_default:name
 
 ### Dataclasses
 
-**Deprecated**: See the [NestedImportConfigFactory] class.
+**Deprecated**: See the {py:class}`NestedImportConfigFactory <zensols.config.nestedfac.NestedImportConfigFactory>` class.
 
-Instances of [dataclasses](https://docs.python.org/3/library/dataclasses.html)
+Instances of [dataclasses][dataclasses-2]
 are supported using a `dataclass(<class name>): <section>` form.  Either use a
 `dict:` prefix in INI files, or define it in YAML with the corresponding
 (recursive data class) structure.  For example, the [dataclass test case] the
@@ -657,14 +666,14 @@ definition is given with configuration starting with `dept:`.  Inline
 dataclasses in are also supported by creating a `dataclass: <class name>` entry
 with the following caveats:
 * It must be in a YAML configuration file.
-* It must be defined as a section (see [YAML sections](#yaml-sections)).
+* It must be defined as a section (see [YAML sections]).
 
 
 ### Applications
 
 Application contexts of other installed Zensols applications can be accessed in
 a completely separate memory space.  This creates a new application context
-using a [CliHarness] and sets the property to the value of the instance of the
+using a {py:class}`CliHarness <zensols.cli.harness.CliHarness>` and sets the property to the value of the instance of the
 given section name.  For example, if we have an installed payroll application,
 we can access it with:
 ```ini
@@ -723,10 +732,11 @@ Creates an instance of `Person` overriding the `age` parameter.  See the
 `tree.py` in the [examples] for the full source code.
 
 
+(import-ini-configuration)=
 ### Import INI Configuration
 
 A more advanced feature is to import other configurations in a top level.  The
-[ImportIniConfig] class also supports the [INI format], but adds other
+{py:class}`ImportIniConfig <zensols.config.importini.ImportIniConfig>` class also supports the [INI format], but adds other
 configuration sections to its own.  To create a configuration file that is used
 by the class, do the following:
 1. Create an `import` section that has:
@@ -738,17 +748,17 @@ by the class, do the following:
    with the following:
    * `type`: this is the type of configuration, which can be one of `ini`,
      `yaml`, `json` or `string`.  For more information, look up the
-     corresponding implementation (i.e. for `yaml` look at [YamlConfig]).
+     corresponding implementation (i.e. for `yaml` look at {py:class}`YamlConfig <zensols.config.yaml.YamlConfig>`).
    * `class_name`: this can be used in place of `type` to give a full qualified
      class name (i.e. `zensols.config.YamlConfig`).
    * `config_file`: is needed for all file system based configurations.
      However this varies and specific to the initializer parameter set of the
-     indicated class.  For example for [StringConfig], `config_str` is needed.
+     indicated class.  For example for {py:class}`StringConfig <zensols.config.strconfig.StringConfig>`, `config_str` is needed.
 	 
 The `references` section list is needed to *bootstrap* the configuration so it
 has all the data necessary to substitute.  For example, if you have a defaults
 section with a directory location, that section is necessary if you want to
-substitute a path (see the [import_factory example](#complete-examples)).
+substitute a path (see the [import_factory example]).
 
 In most cases, parameter substitution (using `${}`) will work both forwards and
 backwards, meaning that configuration is available in the child configurations
@@ -756,7 +766,7 @@ to the parent and vice versa.  The same goes one child's configuration to
 another.  However, import order is important so put those referenced
 configuration first in the order.
 
-To continue our [person](#instance-parameters) example, we'll create a import
+To continue our [person] example, we'll create a import
 configuration with almost identical information, but we'll remove the default
 section so we can see parameters substituted in the child from the parent.
 ```ini
@@ -808,31 +818,31 @@ homer's new age: 18
 
 ## Configuration Implementations
 
-The list of configuration implementations that inherit from [Configurable] are
+The list of configuration implementations that inherit from {py:class}`Configurable <zensols.config.configbase.Configurable>` are
 listed below:
 
 * File based:
-  * [IniConfig]: Application configuration utility in [INI
-    format](#ini-format).  This reads from a configuration and returns sets or
+  * {py:class}`IniConfig <zensols.config.iniconfig.IniConfig>`: Application configuration utility in [INI
+    format](project:configuration.md#ini-format).  This reads from a configuration and returns sets or
     subsets of options (`type_map = ini`).
-  * [YamlConfig]: Parse configuration from [YAML files](#yaml-format)
+  * {py:class}`YamlConfig <zensols.config.yaml.YamlConfig>`: Parse configuration from [YAML files]
     (`type_map = yml`).
-  * [JsonConfig]: A configurator that reads [JSON](#json-format) as a two level
+  * {py:class}`JsonConfig <zensols.config.json.JsonConfig>`: A configurator that reads [JSON] as a two level
     dictionary (`type_map = json`).
-  * [ImportIniConfig]: An [INI Configuration](#import-ini-configuration) that
-    uses other [Configurable] classes to load other sections (`type_map = importini`).
-  * [ImportYamlConfig]: like [ImportIniConfig] but more limited in
+  * {py:class}`ImportIniConfig <zensols.config.importini.ImportIniConfig>`: An [INI Configuration] that
+    uses other {py:class}`Configurable <zensols.config.configbase.Configurable>` classes to load other sections (`type_map = importini`).
+  * {py:class}`ImportYamlConfig <zensols.config.importyaml.ImportYamlConfig>`: like {py:class}`ImportIniConfig <zensols.config.importini.ImportIniConfig>` but more limited in
     functionality using the YAML format (see [YAML
-    Importation](#yaml-importation)) (`type_map = importyaml`).
-  * [ConditionalYamlConfig]: like [ImportYamlConfig] but replaces (sub)trees in
+    Importation](project:configuration.md#yaml-importation)) (`type_map = importyaml`).
+  * {py:class}`ConditionalYamlConfig <zensols.config.condyaml.ConditionalYamlConfig>`: like {py:class}`ImportYamlConfig <zensols.config.importyaml.ImportYamlConfig>` but replaces (sub)trees in
     the YAML configuration based on simple if/then/else logic (see [YAML
-    Conditions](#yaml-conditions)) (`type_map = condyaml`).
+    Conditions](project:configuration.md#yaml-conditionals)) (`type_map = condyaml`).
 * Memory based:
-  * [DictionaryConfig]: This is a simple implementation of a dictionary backing
+  * {py:class}`DictionaryConfig <zensols.config.dictconfig.DictionaryConfig>`: This is a simple implementation of a dictionary backing
     configuration.
-  * [EnvironmentConfig]: An implementation configuration class that holds
+  * {py:class}`EnvironmentConfig <zensols.config.envconfig.EnvironmentConfig>`: An implementation configuration class that holds
     environment variables.
-  * [StringConfig]: A simple string based configuration that takes a single
+  * {py:class}`StringConfig <zensols.config.strconfig.StringConfig>`: A simple string based configuration that takes a single
     comma delimited key/value pair string.
 
 
@@ -854,40 +864,36 @@ this documentation.
 [setuptools]: https://setuptools.readthedocs.io/en/latest/
 [pkg_resources]: https://setuptools.readthedocs.io/en/latest/pkg_resources.html
 [os.path.expanduser]: https://docs.python.org/3/library/os.path.html#os.path.expanduser
-
 [Zensols deep learning natural language processing library]: https://github.com/plandes/deepnlp
 [zensols.deepnlp resource library]: https://github.com/plandes/deepnlp/tree/master/resources
 [nlparse example]: https://github.com/plandes/nlparse/blob/master/example/simple.py
-
 [test_yaml.py]: https://github.com/plandes/util/blob/master/test/python/test_yaml.py
-[Configuration Factory]: #configuration-factory
-[configuration factory]: #configuration-factory
-[INI format]: #ini-format
-[INI formatted]: #ini-format
-
-[Settings]: ../api/zensols.config.html#zensols.config.serial.Settings
-[Configurable]: ../api/zensols.config.html#zensols.config.configbase.Configurable
-[IniConfig]: ../api/zensols.config.html#zensols.config.iniconfig.IniConfig
-[ImportIniConfig]: ../api/zensols.config.html#zensols.config.importini.ImportIniConfig
-[DictionaryConfig]: ../api/zensols.config.html#zensols.config.dictconfig.DictionaryConfig
-[EnvironmentConfig]: ../api/zensols.config.html#zensols.config.envconfig.EnvironmentConfig
-[JsonConfig]: ../api/zensols.config.html#zensols.config.json.JsonConfig
-[YamlConfig]: ../api/zensols.config.html#zensols.config.yaml.YamlConfig
-[ImportYamlConfig]: ../api/zensols.config.html#zensols.config.importyaml.ImportYamlConfig
-[ConditionalYamlConfig]: ../api/zensols.config.html#zensols.config.condyaml.ConditionalYamlConfig
-[StringConfig]: ../api/zensols.config.html#zensols.config.strconfig.StringConfig
-[ConfigFactory]: ../api/zensols.config.html#zensols.config.facbase.ConfigFactory
-[ImportConfigFactory]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory
-[ImportConfigFactory initializer]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.__init__
-[NestedImportConfigFactory]: ../api/zensols.config.html#zensols.config.nestedfac.NestedImportConfigFactory
-[instance]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.instance
-[new_instance]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.new_instance
-[new_deep_instance]: ../api/zensols.config.html#zensols.config.importfac.ImportConfigFactory.new_deep_instance
-[ConfigurationImporter]: ../api/zensols.cli.lib.html#zensols.cli.lib.config.ConfigurationImporter
-[CliHarness]: ../api/zensols.cli.html#zensols.cli.harness.CliHarness
-[ExtendedInterpolationEnvConfig]: ../api/zensols.config.html#zensols.config.iniconfig.ExtendedInterpolationEnvConfig
-[populate]: ../api/zensols.config.html#zensols.config.configbase.Configurable.populate
-[resource_filename]: ../api/zensols.config.html#zensols.config.configbase.Configurable.resource_filename
+[Configuration Factory]: project:configuration.md#configuration-factory
+[INI format]: project:configuration.md#ini-format
 [examples]: https://github.com/plandes/util/tree/master/example
-[dataclass test case]: #https://github.com/plandes/util/blob/master/test-resources/dataclass-test.yml
+[dataclass test case]: https://github.com/plandes/util/blob/master/test-resources/dataclass-test.yml
 [conditional YAML test case]: https://github.com/plandes/util/blob/master/test-resources/config-conditional.yml
+[INI formatted]: project:configuration.md#ini-format
+[command line library]: project:command-line.md
+[YAML section]: project:configuration.md#yaml-format
+[INI importation]: project:configuration.md#import-ini-configuration
+[Dictionary Sections]: project:configuration.md#dictionary-sections
+[Resources]: project:configuration.md#resources
+[Evaluation Parameters]: project:configuration.md#evaluation-parameters
+[Instance Parameters]: project:configuration.md#instance-parameters
+[Aliases]: project:configuration.md#aliases
+[configuration-instance-parameters]: project:configuration.md#instance-parameters
+[Dataclasses]: project:configuration.md#dataclasses
+[Applications]: project:configuration.md#applications
+[Calls]: project:configuration.md#calls
+[Tree]: project:configuration.md#tree
+[parsing]: project:configuration.md#parsing
+[configuration-dictionary-sections]: project:configuration.md#dictionary-sections
+[configuration-parsing]: project:configuration.md#parsing
+[dataclasses-2]: https://docs.python.org/3/library/dataclasses.html
+[YAML sections]: project:configuration.md#yaml-sections
+[import_factory example]: project:configuration.md#complete-examples
+[person]: project:configuration.md#instance-parameters
+[YAML files]: project:configuration.md#yaml-format
+[JSON]: project:configuration.md#json-format
+[INI Configuration]: project:configuration.md#import-ini-configuration
