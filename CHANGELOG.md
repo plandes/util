@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+## [1.16.16] - 2026-08-10
+### Added
+- `DataclassMetadata` now reports on properties in addition to `dataclass`
+  fields.
+
+
 ## [1.16.15] - 2026-07-12
 ### Changed
 - `Executor` and log capture bug fixes.
@@ -839,7 +845,8 @@ Major release.
 
 
 <!-- links -->
-[Unreleased]: https://github.com/plandes/util/compare/v1.16.15...HEAD
+[Unreleased]: https://github.com/plandes/util/compare/v1.16.16...HEAD
+[1.16.16]: https://github.com/plandes/util/compare/v1.16.15...v1.16.16
 [1.16.15]: https://github.com/plandes/util/compare/v1.16.14...v1.16.15
 [1.16.14]: https://github.com/plandes/util/compare/v1.16.13...v1.16.14
 [1.16.13]: https://github.com/plandes/util/compare/v1.16.12...v1.16.13
