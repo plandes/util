@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+## [1.16.17] - 2026-12-17
+### Added
+- `CliHarness` switch `infer_main_file` which sets `__main__`'s `__file__`
+  from its code objects, so apps run in source-less environments, such as
+  Emacs' `python.el`, can be inspected.
+
+
 ## [1.16.16] - 2026-08-10
 ### Added
 - `DataclassMetadata` now reports on properties in addition to `dataclass`
@@ -845,7 +852,8 @@ Major release.
 
 
 <!-- links -->
-[Unreleased]: https://github.com/plandes/util/compare/v1.16.16...HEAD
+[Unreleased]: https://github.com/plandes/util/compare/v1.16.17...HEAD
+[1.16.17]: https://github.com/plandes/util/compare/v1.16.16...v1.16.17
 [1.16.16]: https://github.com/plandes/util/compare/v1.16.15...v1.16.16
 [1.16.15]: https://github.com/plandes/util/compare/v1.16.14...v1.16.15
 [1.16.14]: https://github.com/plandes/util/compare/v1.16.13...v1.16.14

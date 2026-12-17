@@ -11,6 +11,7 @@ import logging
 from io import TextIOBase
 from pathlib import Path
 import shlex
+from types import FunctionType, ModuleType
 from zensols.util import PackageResource, APIError
 from zensols.config import DictionaryConfig, ConfigFactory
 from zensols.config import (
@@ -137,6 +138,17 @@ class CliHarness(object):
     """Paths separated by :obj:`os.pathsep` (such as ``:``) to add to the
     :obj:`sys.path` (``PYTHONPATH``).  These paths are added to the *beginning*
     of the system path.
+
+    """
+    infer_main_file: bool = field(default=False)
+    """If ``True``, and the :obj:`__main__` module has no ``__file__``, set it
+    to the file from which its objects were compiled, when one can be
+    determined.  Environments such as Emacs' ``python.el`` send a file to an
+    interactive interpreter in a way that leaves :obj:`__main__` with no
+    source file, which breaks the class source inspection performed by
+    :meth:`._add_app`.  The file can only be determined when the interpreter
+    compiled the code with a real file name, such as
+    ``python-shell-send-file``, which compiles using the visited file's path.
 
     """
     def __post_init__(self):
@@ -329,6 +341,65 @@ class CliHarness(object):
             children_configs=(dconf,),
             **factory_kwargs)
 
+    @staticmethod
+    def infer_main_file_path(main: ModuleType) -> Optional[Path]:
+        """Determine the file from which the objects of module MAIN were
+        compiled.  Only objects defined by MAIN itself are considered;
+        objects imported by it are ignored.
+
+        :param main: the module (usually :obj:`__main__`) whose source file is
+                     to be found
+
+        :return: the absolute file path of the module's compiled objects, or
+                 ``None`` if it cannot be determined, which happens when the
+                 code was compiled without a real file name, such as when a
+                 string is executed by an interactive interpreter
+
+        """
+        def code_filename(obj: Any) -> Optional[str]:
+            if isinstance(obj, type):
+                for val in vars(obj).values():
+                    fn = getattr(val, '__wrapped__', val)
+                    if isinstance(fn, FunctionType):
+                        return fn.__code__.co_filename
+                return None
+            fn = getattr(obj, '__wrapped__', obj)
+            if isinstance(fn, FunctionType):
+                return fn.__code__.co_filename
+            return None
+
+        filenames: Set[str] = set()
+        for val in vars(main).values():
+            if getattr(val, '__module__', None) != main.__name__:
+                continue
+            filename: Optional[str] = code_filename(val)
+            if filename is not None:
+                filenames.add(filename)
+        candidates: List[Path] = \
+            sorted((Path(x) for x in filenames
+                    if Path(x).is_absolute() and Path(x).is_file()))
+        if len(candidates) == 0:
+            logger.debug(f'could not determine module file from code '
+                         f'filenames: {filenames}')
+            return None
+        return candidates[0].resolve()
+
+    def __infer_main_file(self) -> None:
+        """Set ``__file__`` on the :obj:`__main__` module from its code
+        objects when it has none.
+
+        """
+        main: ModuleType = sys.modules['__main__']
+        if getattr(main, '__file__', None) is not None:
+            return
+        path: Optional[Path] = self.infer_main_file_path(main)
+        if path is None:
+            logger.debug('could not infer __main__.__file__; source '
+                         'inspection may fail')
+        else:
+            main.__file__ = str(path)
+            logger.debug(f'set __main__.__file__ to: {path}')
+
     def create_application_factory(self, args: List[str] = (),
                                    **factory_kwargs: Dict[str, Any]) -> \
             ApplicationFactory:
@@ -343,6 +414,9 @@ class CliHarness(object):
                  :meth:`.ApplicationFactory.invoke`
 
         """
+        if self.infer_main_file:
+            self.__infer_main_file()
+
         env: _HarnessEnviron = self._create_harness_environ(args)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'environ: {env}')
