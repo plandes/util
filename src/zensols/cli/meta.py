@@ -366,7 +366,7 @@ class PositionalMetaData(Dictable, ArgumentMetaData):
             if self.is_vararg:
                 itypes = str(self.inner_types[0].__name__)
             else:
-                itypes = ', '.join(lambda c: c.__name__, self.inner_types)
+                itypes = ', '.join(t.__name__ for t in self.inner_types)
             raise ActionCliError(
                 f"positional '{self.name}' expecting arguments of type(s) " +
                 f"'{itypes}' but got '{stypes}': {e}")

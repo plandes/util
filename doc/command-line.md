@@ -632,10 +632,14 @@ first usage line, and called *mnemonics*.  As mentioned, these are used as a
 positional parameter by the user to invoke an *action* in the main class, which
 for us, is in the `Tracker` class.
 
-Before adding this method, we saw no mnemonics or action usage because there
-was only a single second pass action given.  Since the framework had everything
-it needed to know which method to run (the singleton of the class), it made all
-input as a single set of options without requiring the action mnemonic.
+With one visible second-pass action, omit the mnemonic.  The action's options
+and positional arguments appear at the top level in both `-h` and `--help`.
+First-pass options and hidden actions do not count toward this total.  Adding a
+second visible action changes the syntax: the first positional argument now
+selects the action, unless a default is configured.  To see just one action's
+documentation, use `--help printemployees` or `printemployees --help`.
+Asking for help on a hidden or first-pass action gives the same error as an
+unknown name, even if the request also includes a visible action.
 
 Also note that the top level program documentation under the `Usage:` line
 changed from:
@@ -699,15 +703,11 @@ section when it is created to use an action by name if the user does not supply
 one.  Usage identifies which action is the default and will condense the output
 when possible.
 
-The choice of action becomes ambiguous when the positional arguments are given
-and the action name matches the argument.  An error is raised when the
-application is configured in this way.
-
-However, if the `cli` section contains `force_default = True`, the command
-parsing will insert the default action when the first non-option is not found
-as an action.  However, this leads to the mentioned ambiguity and is
-inefficient (arguments are re-parsed) so exercise caution when using this
-setting.
+An implicit singleton is different from a configured `default_action`.  The
+parser normally rejects `default_action` if any second-pass action has
+positional arguments.  With `force_default = True`, the parser inserts the
+default mnemonic when the first non-option is not an action name.  If a value
+matches an action name, name the intended action explicitly before the value.
 
 
 ### Logging
@@ -835,39 +835,59 @@ INFO:payroll:printing employees using format: Format.terse
 human_resources: homer, bob
 ```
 
-A variable number of positional arguments is specified with a tuple.  The inner
-types of the type hint specify how many and how to parse additional command line
-arguments.  For example, the following can be used to parse a variable number
-of arguments on the command line:
+#### When a value looks like an action
+
+Suppose `show` takes one employee name.  If `show` is the only visible action,
+`./main.py show` looks up an employee named `show`.  If the application also
+has a `highcost` action, use `./main.py show show` for the same lookup.  Only
+the first `show` selects the action.  Likewise, `./main.py show highcost`
+passes the name `highcost` to `show`.  Option values never select an action.
+
+A hidden prototype registered with `is_prototype = True` can still be selected
+by its mnemonic.  For example, if the only public action is `show` and the
+prototype is `develop`, `./main.py -c payroll.conf develop` runs the prototype.
+Global options and options shared by both actions do not disambiguate the
+name. Use `./main.py -c payroll.conf -- develop` to pass `develop` to `show`
+instead. An option unique to `show` before the name also selects `show`:
+`./main.py --output result.txt develop` treats `develop` as an employee name
+if only `show` accepts `--output`. A default value for `--output` does not
+count as supplying the option.
+The `--` separator also lets you pass values such as `--help` literally.
+The same rules apply to `harness.proto(['--', 'develop'])` in a Python REPL.
+
+#### Collecting several values
+
+An action can have at most one tuple parameter.  Give each value as a
+separate command line argument, not as a comma-separated list.  For example,
+with the mnemonic `show`:
+
 ```python
-def print_employees(self, employe_names: tuple[str, ...]):
-    """Show employees by name.
+def print_employees(self, team: str, names: tuple[str, ...]):
+    """Show employees on a team.
 
-    :param employ_names: names (at least one) of employess to print
-
+    :param team: department name
+    :param names: one or more employee names
     """
 ```
 
-The previous example tells the CLI framework to parse at least one argument and
-complains if does not get one.  To specify zero or more arguments:
-```python
-def print_employees(self, employe_names: tuple[...]):
-    """Show employees by name.
+`./main.py show sales bob highcost bob` passes `sales` as `team` and
+`('bob', 'highcost', 'bob')` as `names`.  Order and duplicates are preserved.
+If `show` is the only public action, use `./main.py sales bob highcost bob`.
 
-    :param employ_names: zero or more names of employess to print
+| Annotation | Values consumed | Example |
+| --- | --- | --- |
+| `tuple[...]` | Zero or more strings | No values yield `()` |
+| `tuple[str, ...]` | One or more strings | `bob homer` gives `('bob', 'homer')` |
+| `tuple[int, ...]` | One or more integers | `3 7` gives `(3, 7)` |
+| `tuple[str, int, float]` | Exactly three values | `bob 32 13.5` gives `('bob', 32, 13.5)` |
 
-    """
-```
-
-A specified number (and type) can also be specified, for example, a string,
-integer and float can be specified with the following:
-```python
-def add_employee_data(self, employe_data: tuple[str, int, float]):
-	"""Add an employee by name, age and income."""
-```
-
-The position of where the tuple array is given can be in any order.  However,
-only tuple array can be given.
+Long help shows `[ARG1 [ARG2 ...]]` for zero or more values and
+`ARG1 [ARG2 ...]` for one or more.  Help lists parameters in declaration
+order, but the parser fills the non-tuple parameters first, in their relative
+order, then collects the remaining values into the tuple.  For example, even
+with `names` declared between `team` and `year`, supply `sales 2026 bob homer`:
+`team` gets `sales`, `year` gets `2026` and `names` gets `('bob', 'homer')`.
+Putting the tuple last makes the displayed order match the command line.
 
 
 ### Docstring Command Line Help

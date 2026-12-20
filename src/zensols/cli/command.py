@@ -3,7 +3,7 @@
 """
 __author__ = 'Paul Landes'
 
-from typing import Tuple, List, Any, Dict, Set, Iterable, Sequence
+from typing import Tuple, List, Any, Dict, Iterable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 import logging
@@ -11,7 +11,7 @@ import sys
 from itertools import chain
 from pathlib import Path
 from io import TextIOBase
-from optparse import OptionParser
+from optparse import OptionParser, Values
 from frozendict import frozendict
 from zensols.persist import persisted, PersistableContainer, Deallocatable
 from zensols.config import Dictable
@@ -180,9 +180,9 @@ class CommandLineParser(Deallocatable, Dictable):
            the command line.
 
 
-    The name is given as a mnemonic of the action, unless there is only one
-    *second pass action* given, in which case all options and usage are given
-    at the top level and a mnemonic is not needed nor parsed.
+    When there is one usage-visible second-pass action, its options and
+    positional arguments are given at the top level without a mnemonic.
+    A registered prototype can still be selected by its mnemonic.
 
     :see :obj:`.ActionMetaData.first_pass`
 
@@ -327,13 +327,13 @@ class CommandLineParser(Deallocatable, Dictable):
         return parsed
 
     def _parse_positional(self, action_name: str,
-                          metas: List[PositionalMetaData],
-                          vals: List[str]) -> Tuple[Any, ...]:
+                          metas: Sequence[PositionalMetaData],
+                          vals: list[str], implicit: bool = False) -> \
+            tuple[Any, ...]:
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'action name: {action_name}')
             logger.debug(f'parsing positional args: {metas} <--> {vals}')
-        action_meta: ActionMetaData = \
-            self.config.actions_by_name.get(action_name)
+        subject = 'Program' if implicit else f"Action '{action_name}'"
         mlen: int = len(metas)
         vlen: int = len(vals)
         parsed: List[Any] = []
@@ -345,70 +345,81 @@ class CommandLineParser(Deallocatable, Dictable):
             if meta.is_multi_arg:
                 if extra_meta is not None:
                     raise CommandLineError(
-                        f"Action '{action_meta.name}' has more than one tuple "
+                        f'{subject} has more than one tuple '
                         f'argument: {extra_meta[1].name}, {meta.name}')
                 extra_meta = (mix, meta)
                 continue
             if len(vals) == 0:
                 raise CommandLineError(
-                    f"Action '{action_meta.name}' expects at least " +
+                    f'{subject} expects at least ' +
                     f'{expect_len} positional parameter(s) but got {vlen}')
             val: Any = vals.pop(0)
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'fitting meta: {meta} -> {val}')
             parsed.append(self._parse_value(val, meta.dtype, meta.name))
         if len(vals) > 0 and extra_meta is None:
-            msg: str = (f"Action '{action_meta.name}' expects {mlen} " +
-                        f"argument(s) but got {expect_len}: {', '.join(vals)}")
-            if vals[0] == 'proto':
-                msg += ("; this probably due to 'proto' interpreted as an "
-                        "argument to the singleton default action; if so, "
-                        "add 'is_prototype': True to CLI_META")
-            raise CommandLineError(msg)
+            if implicit and mlen == 0:
+                plural = 's' if vlen > 1 else ''
+                unexpected = ', '.join(map(repr, vals))
+                raise CommandLineError(
+                    f'Unexpected positional argument{plural}: {unexpected}')
+            raise CommandLineError(
+                f'{subject} expects {mlen} argument(s) but got {vlen}: '
+                f"{', '.join(vals)}")
         if extra_meta is not None:
             meta: PositionalMetaData = extra_meta[1]
             val_err: str = meta.validate_args(vals)
             eargs: Tuple[Any, ...]
             if val_err is not None:
                 raise CommandLineError(
-                    f"Action '{action_meta.name}' {val_err} " +
+                    f'{subject} {val_err} ' +
                     f"but got {len(vals)}: {', '.join(vals)}")
             try:
                 eargs = meta.map_args(vals)
             except ActionCliError as e:
-                raise CommandLineError(f"Action '{action_meta.name}': {e}")
+                raise CommandLineError(f'{subject}: {e}')
             parsed.insert(extra_meta[0], eargs)
         return tuple(parsed)
 
-    def _get_help_action(self, args: List[str]) -> \
-            Tuple[List[ActionMetaData], List[str]]:
-        goods: List[str] = []
-        bads: List[str] = []
-        arg: str
+    def _get_help_action(self, args: list[str]) -> \
+            tuple[list[ActionMetaData], list[str]]:
+        """Resolve only actions advertised in the usage synopsis."""
+        visible = {a.name: a for a in
+                   self.config.second_pass_usage_visible_actions}
+        goods: list[ActionMetaData] = []
+        bads: list[str] = []
         for arg in args:
-            action_meta: ActionMetaData = self.config.actions_by_name.get(arg)
+            action_meta = visible.get(arg)
             if action_meta is None:
                 bads.append(arg)
             else:
                 goods.append(action_meta)
         return goods, bads
 
-    def _parse_first_pass(self, args: List[str],
-                          actions: List[CommandAction]) -> \
-            Tuple[bool, str, Dict[str, Any], Dict[str, Any], Tuple[str, ...]]:
-
-        def is_proto() -> bool:
-            if len(args) > 0:
-                protos: Set[str] = set(map(
-                    lambda a: a.name, self.config.second_pass_prototype_actions))
-                return args[0] in protos
-            return False
-
+    def _parse_first_pass(self, args: list[str],
+                          actions: list[CommandAction]) -> \
+            tuple[bool, str, set[str], dict[str, Any], list[str], list[str]]:
         second_pass = False
         fp_opts = set(map(lambda o: o.dest, self.config.first_pass_options))
         # first fish out the action name (if given) as a positional parameter
         parser: OptionParser = self._get_first_pass_parser(True)
         (options, op_args) = parser.parse_args(args)
+        # optparse keeps positionals before the -- separator in largs.
+        visible = self.config.second_pass_usage_visible_actions
+        proto = next((a for a in self.config.second_pass_prototype_actions
+                      if parser.largs and a.name == parser.largs[0]), None)
+        if len(visible) == 1 and proto is not None and args[0] != proto.name:
+            # Reuse the discovery parser for the prefix only. Record flags,
+            # not parameter names: distinct flags can share a destination.
+            local = {o.long_option for o in visible[0].options}
+            local.difference_update(o.long_option for o in proto.options)
+            if local:
+                for option in parser.option_list:
+                    option.dest = option.get_opt_string()
+                parser.disable_interspersed_args()
+                prefix, _ = parser.parse_args(args, values=Values())
+                if local.intersection(vars(prefix)):
+                    proto = None
         # make assoc array options in to a dict
         options = vars(options)
         if options['help'] is True:
@@ -450,9 +461,8 @@ class CommandLineParser(Deallocatable, Dictable):
         # if only one option for second pass actions (of usage visible in help)
         # are given, the user need not give the action mnemonic/name, instead,
         # just add all its options to the top level
-        if len(self.config.second_pass_usage_visible_actions) == 1 and \
-           not is_proto():
-            action_name = self.config.second_pass_usage_visible_actions[0].name
+        if len(visible) == 1 and proto is None:
+            action_name = visible[0].name
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'using singleton fp action: {action_name} ' +
                              f'with options {options}')
@@ -478,8 +488,9 @@ class CommandLineParser(Deallocatable, Dictable):
         return second_pass, action_name, fp_opts, options, op_args, args
 
     def _parse_second_pass(self, action_name: str, second_pass: bool,
-                           args: List[str], options: Dict[str, Any],
-                           op_args: Tuple[str, ...]):
+                           args: list[str], options: dict[str, Any],
+                           op_args: list[str]) -> \
+            tuple[ActionMetaData, dict[str, Any], list[str]]:
         # now that we have parsed the action name, get the meta data
         action_meta: ActionMetaData = \
             self.config.actions_by_name.get(action_name)
@@ -488,31 +499,24 @@ class CommandLineParser(Deallocatable, Dictable):
         if action_meta is None:
             raise CommandLineError(f'No such action: {action_name}')
         pos_arg_diff = len(op_args) - len(action_meta.positional)
-        single_sp = None
-        if len(self.config.second_pass_actions) == 1:
-            single_sp = self.config.second_pass_actions[0].name
-        unnecessary_mnemonic = pos_arg_diff == 1 and single_sp == op_args[0]
-        if logger.isEnabledFor(logging.DEBUG):
-            logger.debug(f'positional arg difference: {pos_arg_diff}, ' +
-                         f'single second pass mnemonic: {single_sp}, ' +
-                         f'unnecessary_mnemonic: {unnecessary_mnemonic}')
+        unnecessary_mnemonic = (
+            not second_pass and pos_arg_diff == 1 and
+            len(op_args) > 0 and op_args[0] == action_name and
+            not any(m.is_multi_arg for m in action_meta.positional))
         if unnecessary_mnemonic:
             raise CommandLineError(
-                f"Action '{action_meta.name}' expects " +
-                f"{len(action_meta.positional)} argument(s), but " +
-                f"'{single_sp}' is counted as a positional argument " +
-                'and should be omitted')
-        # if there is more than one second pass action, we must re-parse using
-        # the specific options and positional argument for that action
-        if second_pass:
+                f"The '{action_name}' action is implicit; "
+                f"omit '{action_name}'.")
+        # The discovery parser accepts options from every action. Validate
+        # against the selected action when another action contributed options.
+        if second_pass or len(self.config.second_pass_actions) > 1:
             parser: OptionParser = self._get_second_pass_parser(action_meta)
             (options, op_args) = parser.parse_args(args)
             if logger.isEnabledFor(logging.DEBUG):
                 logger.debug(f'second pass opts: {options}:{op_args}')
-            # sanity check to match parsed mnemonic and action name
-            assert (op_args[0] == action_meta.name)
-            # remove the action name
-            op_args = op_args[1:]
+            if second_pass:
+                assert op_args[0] == action_meta.name
+                op_args = op_args[1:]
             options = vars(options)
             del options['help']
         options = self._parse_options(action_meta, options)
@@ -537,7 +541,7 @@ class CommandLineParser(Deallocatable, Dictable):
         super().deallocate()
         self._try_deallocate(self.config)
 
-    def parse(self, args: List[str]) -> CommandActionSet:
+    def parse(self, args: list[str]) -> CommandActionSet:
         """Parse command line arguments.
 
         :param args: the arguments given on the command line; which is usually
@@ -569,7 +573,8 @@ class CommandLineParser(Deallocatable, Dictable):
         options = {k: options[k] for k in (set(options.keys()) - fp_opts)}
         # parse positional arguments much like the OptionParser did options
         pos_args = self._parse_positional(
-            action_name, action_meta.positional, op_args)
+            action_name, action_meta.positional, op_args,
+            implicit=not second_pass)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f'creating action with {options} {pos_args}')
         # create and add the second pass action

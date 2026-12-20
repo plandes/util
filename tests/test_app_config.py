@@ -6,7 +6,10 @@ from pathlib import Path
 from zensols.util import stdwrite
 from zensols.introspect import IntegerSelection, Kind
 from zensols.config import FactoryError
-from zensols.cli import ActionResult, CliHarness, ApplicationFactory
+from zensols.cli import (
+    ActionResult, CliHarness, ApplicationFactory, ActionMetaData,
+    OptionMetaData, PositionalMetaData, UsageActionOptionParser, UsageConfig,
+)
 from logutil import LogTestCase
 
 
@@ -175,6 +178,91 @@ class TestMethodParse(LogTestCase):
             package_resource='zensols.util',
             app_config_resource=StringIO(CONFIG_METH))
         self.maxDiff = sys.maxsize
+
+    def test_singleton_help_with_hidden_support(self) -> None:
+        """A hidden support action does not leak into singleton help."""
+        visible = ActionMetaData(
+            'run', options=(OptionMetaData('output', 'o', dtype=str),),
+            positional=(PositionalMetaData('input', str),))
+        hidden = ActionMetaData(
+            'proto', options=(OptionMetaData('secret', 's', dtype=str),),
+            positional=(PositionalMetaData('private', str),),
+            is_usage_visible=False)
+        for actions in ((visible,), (hidden, visible)):
+            for form in ('short', 'long'):
+                with self.subTest(hidden=len(actions) == 2, form=form):
+                    parser = UsageActionOptionParser(
+                        actions=actions, options=(),
+                        usage_config=UsageConfig(width=80))
+                    sio = StringIO()
+                    parser.print_help(file=sio, action_format=form)
+                    help_text = sio.getvalue()
+                    self.assertIn('<input>', help_text)
+                    self.assertIn('-o', help_text)
+                    self.assertNotIn('<action>', help_text)
+                    self.assertNotIn('[action options]', help_text)
+                    self.assertNotIn('proto', help_text)
+                    self.assertNotIn('secret', help_text)
+                    self.assertNotIn('private', help_text)
+
+    def test_action_local_options(self) -> None:
+        """Bind an option to its action, not to a sibling action."""
+        methods = ('meth2', 'meth3', 'meth1')
+        for count in (1, 2, 3):
+            config = CONFIG_METH + (
+                '\n[app_decorator]\nclass_name = zensols.cli.ActionCli\n'
+                f"mnemonic_includes = set: {', '.join(methods[:count])}\n")
+            harness = CliHarness(package_resource='zensols.util',
+                                 app_config_resource=StringIO(config))
+            mnemonic = [] if count == 1 else ['meth2']
+            for args, expected in (([*mnemonic, '7'], [7, 5]),
+                                   (['-s', '9', *mnemonic, '7'], [7, 9]),
+                                   ([*mnemonic, '7', '--sv', '8'], [7, 8])):
+                with self.subTest(count=count, args=args):
+                    result = harness.execute(args)
+                    assert isinstance(result, ActionResult)
+                    self.assertEqual(expected, result.result)
+            if count > 1:
+                with self.subTest(count=count, action='meth3'):
+                    result = harness.execute(['meth3', '--inputfile', 'x'])
+                    assert isinstance(result, ActionResult)
+                    self.assertEqual(Path('x'), result.result)
+                    output = StringIO()
+                    with stdwrite(stdout=output, stderr=output):
+                        harness.execute(['meth3', '--sv', '8'])
+                    self.assertIn('no such option: --sv', output.getvalue())
+
+    def test_prototype_only_option(self) -> None:
+        """Only an explicit prototype invocation may use its private flag."""
+        config = """
+[cli]
+apps = list: app, prototype
+
+[app]
+class_name = mockapp.app.TestPositionalArguments
+
+[app_decorator]
+class_name = zensols.cli.ActionCli
+mnemonic_includes = set: no_arg
+
+[prototype]
+class_name = test_app_config.App2
+
+[prototype_decorator]
+class_name = zensols.cli.ActionCli
+mnemonic_includes = set: meth2
+is_usage_visible = False
+is_prototype = True
+"""
+        harness = CliHarness(package_resource='zensols.util',
+                             app_config_resource=StringIO(config))
+        result = harness.proto(['meth2', '2', '--sv', '7'])
+        assert isinstance(result, ActionResult)
+        self.assertEqual([2, 7], result.result)
+        output = StringIO()
+        with stdwrite(stdout=output, stderr=output):
+            harness.execute(['--sv', '7'])
+        self.assertIn('no such option: --sv', output.getvalue())
 
     def _test_meth_primitive(self):
         harness = self.harness

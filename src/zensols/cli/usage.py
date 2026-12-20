@@ -396,7 +396,7 @@ class _UsageFormatter(_Formatter):
     action_formatters: List[_ActionFormatter] = field(default=None)
     pos_formatters: List[_PositionalFormatter] = field(default=None)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self.WRITABLE_MAX_COL = self.usage_config.width
         self.glob_option_formatters = list(
             map(lambda o: _OptionFormatter(self, o, self.usage_config),
@@ -407,8 +407,9 @@ class _UsageFormatter(_Formatter):
         self.pos_formatters = []
         if self.is_singleton_action:
             for af in self.action_formatters:
-                self.glob_option_formatters.extend(af.opts)
-                self.pos_formatters.extend(af.pos)
+                if af.action.is_usage_visible:
+                    self.glob_option_formatters.extend(af.opts)
+                    self.pos_formatters.extend(af.pos)
             self.action_formatters.clear()
 
     @persisted('__get_dest_to_replaces')
@@ -679,13 +680,39 @@ class _UsageWriter(_Formatter):
               include_singleton_positional: bool = True,
               include_global_options: bool = True,
               include_actions: bool = True,
-              action_metas: Sequence[ActionMetaData] = None,
-              action_format: str = 'long'):
+              action_metas: Sequence[ActionMetaData] | None = None,
+              action_format: str = 'long') -> None:
+        if action_metas is not None and \
+           self.usage_formatter.is_singleton_action:
+            action = self.usage_formatter.visible_actions[0]
+            if not any(a.name == action.name for a in action_metas):
+                return
+            # Named help describes the implicit action without requiring its
+            # mnemonic, and retains its top-level options and positionals.
+            self._write_long_usage(depth, writer)
+            if action.doc is not None:
+                self._write_wrap(self._format_doc(action.doc), depth, writer)
+                self._write_empty(writer)
+            self.usage_formatter.write(depth, writer)
+            return
         is_short: bool = action_format == 'short'
         # if user specified help action(s) on the command line, only print the
         # action(s)
         if action_metas is None:
             if is_short:
+                formatter = self.usage_formatter
+                if formatter.is_singleton_action:
+                    opts = tuple(f.opt for f in
+                                 formatter.glob_option_formatters)
+                    positional = formatter.get_option_usage_names().strip()
+                    start_blocks = (positional,) if positional else ()
+                    end_blocks = ()
+                else:
+                    opts = self.global_options
+                    start_blocks = (
+                        '<action>' if self.default_action is None
+                        else '[action]',)
+                    end_blocks = ('[action options]',)
                 self.write_short_usage(
                     depth=depth,
                     writer=writer,
@@ -696,11 +723,10 @@ class _UsageWriter(_Formatter):
                     writer=writer,
                     opts=tuple(filter(
                         lambda o: o.long_name not in {'help', 'version'},
-                        self.global_options)),
+                        opts)),
                     usage=self._get_str_space(len(self.USAGE_STR)),
-                    start_blocks=(('<action>' if self.default_action is None
-                                   else '[action]'),),
-                    end_blocks=('[action options]',))
+                    start_blocks=start_blocks,
+                    end_blocks=end_blocks)
             else:
                 self._write_long_usage(depth, writer)
             if self.doc is not None and not is_short:
