@@ -1,9 +1,25 @@
 import unittest
 from configparser import DuplicateSectionError
-from zensols.config import ConfigurableError, IniConfig
+from io import StringIO
+from unittest.mock import patch
+from zensols.config import (
+    ConfigurableError, ExtendedInterpolationEnvConfig, IniConfig,
+)
 
 
 class TestConfig(unittest.TestCase):
+    def test_env_debug_logging(self) -> None:
+        """Interpolate environment values without logging their contents."""
+        value = 'private-test-marker'
+        source = StringIO('[default]\nitem = ${env:TEST_VALUE}\n')
+        with patch.dict('os.environ', {'TEST_VALUE': value}, clear=True), \
+                self.assertLogs('zensols.config.iniconfig', 'DEBUG') as logs:
+            config = ExtendedInterpolationEnvConfig(source)
+            self.assertEqual(value, config.get_option('item'))
+        output = '\n'.join(logs.output)
+        self.assertIn('TEST_VALUE', output)
+        self.assertNotIn(value, output)
+
     def test_config(self):
         conf = IniConfig('test-resources/config-test.conf')
         self.assertEqual({'param1': '3.14'}, conf.options)

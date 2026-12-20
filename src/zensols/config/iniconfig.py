@@ -318,7 +318,7 @@ class ExtendedInterpolationEnvConfig(ExtendedInterpolationConfig):
         sec = self.env_sec
         parser.add_section(sec)
         for k, v in self.env.items():
-            logger.debug(f'adding env section {sec}: {k} -> {v}')
+            logger.debug('adding env section %s: %s', sec, k)
             v = self._format_option(k, v, sec)
             parser.set(sec, k, v)
         return parser
