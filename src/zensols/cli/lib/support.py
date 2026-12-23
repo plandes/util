@@ -315,8 +315,7 @@ class EditConfiguration(object):
     added *after* the :class:`~zensols.cli.ConfigurationImporter` class.
 
     """
-    CLI_META = {'option_includes': set(),
-                'mnemonic_overrides': {'edit_configuration': 'editconf'}}
+    CLI_META = {'option_includes': set()}
 
     config_factory: ConfigFactory = field()
     """The configuration factory which is returned from the app."""
