@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 
+## [1.16.18] - 2026-12-23
+### Changed
+- The `EditConfiguration` action `edit_configuration` is now `edit_config`
+  and its built-in mnemonic override was removed so applications can
+  customize the mnemonic in their own configuration.
+
+### Fixed
+- Fix singleton CLI parsing and help: when a program has one usage-visible
+  second-pass action, its options and positional arguments bind at the top
+  level, registered prototypes remain selectable by mnemonic, and positional
+  argument errors name the program or action that failed.
+- Environment values are no longer written to the debug log during INI
+  interpolation by `ExtendedInterpolationEnvConfig`.
+
+
 ## [1.16.17] - 2026-12-17
 ### Added
 - `CliHarness` switch `infer_main_file` which sets `__main__`'s `__file__`
@@ -852,7 +867,8 @@ Major release.
 
 
 <!-- links -->
-[Unreleased]: https://github.com/plandes/util/compare/v1.16.17...HEAD
+[Unreleased]: https://github.com/plandes/util/compare/v1.16.18...HEAD
+[1.16.18]: https://github.com/plandes/util/compare/v1.16.17...v1.16.18
 [1.16.17]: https://github.com/plandes/util/compare/v1.16.16...v1.16.17
 [1.16.16]: https://github.com/plandes/util/compare/v1.16.15...v1.16.16
 [1.16.15]: https://github.com/plandes/util/compare/v1.16.14...v1.16.15
