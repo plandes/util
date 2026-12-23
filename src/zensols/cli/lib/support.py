@@ -327,7 +327,7 @@ class EditConfiguration(object):
     """The command used on the :func:`os.system` command to edit the file.
 
     """
-    def edit_configuration(self):
+    def edit_config(self):
         """Edit the configuration file."""
         sec = self.config_factory(self.section_name)
         attr: str = ConfigurationImporter.CONFIG_PATH_FIELD
